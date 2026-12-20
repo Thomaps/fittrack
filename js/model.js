@@ -8,12 +8,12 @@ export const weights = () => once("w", () => list("weights").sort((a, b) => (a.d
 export const sessions = () => once("s", () => list("sessions").sort((a, b) => b.start - a.start));
 export function currentKg(date = today()) { const a = E.avg7(weights(), date); if (a) return a.kg; const w = weights().filter((x) => x.date <= date); return w.length ? w[w.length - 1].kg : S.profile.startKg; }
 export const person = (date) => ({ sex: S.profile.sex, age: new Date().getFullYear() - S.profile.birth, cm: S.profile.cm, body: S.profile.body, activity: S.profile.activity, kg: currentKg(date) });
-export const dayItems = (d) => [...d.meals.r1, ...d.meals.r2, ...d.meals.ex];
+export const dayItems = (d) => Object.values(d.meals).flat();
 // Un objet enregistré n'est jamais modifié sur place : son total reste valable tant que l'objet est le même
 const perDoc = (f) => { const m = new WeakMap(); return (d) => { let v = m.get(d); if (v === undefined) m.set(d, (v = f(d))); return v; }; };
 export const dayTotals = perDoc((d) => E.sumItems(dayItems(d)));
-// Journée comptée comme complète : les deux repas sont saisis, ou marquée complète à la main
-export const isComplete = (d) => d.complete === true || (d.meals.r1.length > 0 && d.meals.r2.length > 0);
+// Journée comptée comme complète : tous les repas prévus ce jour-là sont saisis (d.n, 2 pour les anciennes journées), ou marquée complète à la main
+export const isComplete = (d) => d.complete === true || Array.from({ length: d.n || 2 }, (_, i) => d.meals["r" + (i + 1)]).every((m) => m && m.length > 0);
 export const intakes = () => once("i", () => list("days").map((d) => { const t = dayTotals(d); return { date: d.date, kcal: t.kcal, p: t.p, complete: isComplete(d) }; }));
 export const measured = (date = today()) => once("m" + date, () => E.measuredTdee(weights(), intakes(), date));
 export const isTraining = (date) => { const d = day(date); return d.training !== null && d.training !== undefined ? d.training : sessions().some((s) => s.date === date) || !!(S.active && S.active.date === date); };
@@ -77,7 +77,7 @@ export function claudeContext(weekly) {
     `Salle : ${gym().name}. Matériel : ${gearNames().join(", ") || "aucun"}.`,
     `Objectif du jour (${isTraining(today()) ? "entraînement" : "repos"}) : ${g.kcal} kcal, P ${g.protein} g, G max ${g.carbs} g, L ${g.fat} g. Dépense retenue : ${n(g.tdee)} kcal (${g.source === "measured" ? "mesurée" : "théorique"}).`,
     `Reste aujourd'hui : ${n(g.kcal - tot.kcal)} kcal, P ${n(g.protein - tot.p)} g, G ${n(g.carbs - tot.c)} g, L ${n(g.fat - tot.f)} g.`,
-    `Règles : 2 repas par jour, protéines élevées, glucides limités, aucune calorie liquide.`, "",
+    `Règles : ${S.settings.meals} repas par jour, protéines élevées, glucides limités, aucune calorie liquide.`, "",
     `Semaine en cours : ${wk.count} séance(s), ${wk.days} jour(s) complets, moyenne ${n(wk.kcal)} kcal et ${n(wk.protein)} g de protéines, poids ${wk.delta === null ? "sans comparaison" : n(wk.delta, 1) + " kg sur 7 jours"}, tour de taille ${n(wk.waist, 1)}${wk.waist ? " cm" : ""}.`,
     `Pesées récentes : ${w.slice(-14).map((x) => x.date.slice(5) + " " + n(x.kg, 1)).join(", ") || "aucune"}.`, "", "Trois dernières séances :"];
   for (const s of sessions().slice(0, 3)) { L.push(`- ${s.date} ${s.name}, ${s.min} min${s.check && s.check.energy ? `, énergie ${s.check.energy}/5` : ""}${s.check && s.check.pains.length ? `, gêne : ${s.check.pains.join(", ")}` : ""}`); for (const e of s.exercises) { const q = e.sets.filter((z) => z.done && z.type !== "W"); if (q.length) L.push(`  ${nameOf(e.id)} : ${q.map((z) => `${n(z.kg || 0, 2)}×${z.reps}${z.rir !== null && z.rir !== undefined ? ` (RIR ${z.rir})` : ""}`).join(", ")}`); } }

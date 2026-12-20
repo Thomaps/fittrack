@@ -4,11 +4,12 @@ import { weekStart, addDays } from "./engine.js";
 export const PTS = { session: 50, log: 15, protein: 15, water: 5, weigh: 5, week: 30 };
 export const STEPS = [0, 100, 300, 600, 1000, 1500, 2100, 2800, 3600, 4500];
 export const levelAt = (n) => (n <= STEPS.length ? STEPS[n - 1] : STEPS[STEPS.length - 1] + (n - STEPS.length) * 1000);
-export const SKINS = { emeraude: ["Émeraude", "#00694E"], cobalt: ["Cobalt", "#1F3FE0"], corail: ["Corail", "#CF351D"], prune: ["Prune", "#6B1F7C"], nuit: ["Nuit", "#13233A"], or: ["Or", "#F2B300"] };
-export const ITEMS = { bandeau: "Bandeau", lunettes: "Lunettes", medaille: "Médaille", cape: "Cape" };
+export const SKINS = { emeraude: ["Kilo", "#00694E"], cobalt: ["Disko", "#1F3FE0"], corail: ["Gourda", "#C8321B"], rose: ["Haltea", "#B3135A"], prune: ["Avo", "#6B1F7C"], nuit: ["Luna", "#13233A"], ambre: ["Champion", "#8A4B00"] };
+export const FREE = ["emeraude", "cobalt", "corail"]; // au choix dès le départ
+export const ITEMS = { bandeau: "Bandeau", lunettes: "Lunettes", medaille: "Médaille", cape: "Cape", couronne: "Couronne" };
 // niveau -> cadeau
-export const GIFTS = { 2: ["skin", "cobalt"], 3: ["item", "bandeau"], 4: ["skin", "corail"], 5: ["item", "lunettes"], 6: ["skin", "prune"], 7: ["item", "medaille"], 8: ["skin", "nuit"], 9: ["item", "cape"], 10: ["skin", "or"] };
-export const giftName = (l) => { const g = GIFTS[l]; return !g ? "" : g[0] === "skin" ? `Couleur ${SKINS[g[1]][0]}` : `${ITEMS[g[1]]} pour Kilo`; };
+export const GIFTS = { 2: ["skin", "rose"], 3: ["item", "bandeau"], 4: ["skin", "prune"], 5: ["item", "lunettes"], 6: ["skin", "nuit"], 7: ["item", "medaille"], 8: ["skin", "ambre"], 9: ["item", "cape"], 10: ["item", "couronne"] };
+export const giftName = (l) => { const g = GIFTS[l]; return !g ? "" : g[0] === "skin" ? `${SKINS[g[1]][0]} et son thème` : ITEMS[g[1]]; };
 export const WEEK_DAYS = 5; // 5 jours sur 7 suffisent : la perfection n'est pas demandée
 
 // sessions : [{date, min, prs, lifted}], days : [{date, log, protein, water}], weights : [{date}]

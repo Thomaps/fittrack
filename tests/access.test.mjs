@@ -1,16 +1,6 @@
-import test from "node:test"; import assert from "node:assert/strict"; import vm from "node:vm"; import { readFileSync } from "node:fs"; import { createHash, randomUUID } from "node:crypto";
-// Fausse feuille Google : juste assez pour exécuter le vrai script
-export function fakeScript() {
-  const files = {}, cache = {}; const sheet = (name) => ({ name, rows: [], setName(n) { this.name = n; }, appendRow(r) { this.rows.push([...r]); }, setFrozenRows() {}, getDataRange() { return { getValues: () => this.rows.map((r) => [...r]) }; }, getRange(r, c) { return { getValue: () => this.rows[r - 1][c - 1], setValue: (v) => { this.rows[r - 1][c - 1] = v; } }; }, deleteRow(n) { this.rows.splice(n - 1, 1); } });
-  const g = { Logger: { log() {} }, JSON, Utilities: { DigestAlgorithm: { SHA_256: 1 }, getUuid: randomUUID, computeDigest: (_, s) => [...createHash("sha256").update(s).digest()].map((b) => (b > 127 ? b - 256 : b)) }, CacheService: { getScriptCache: () => ({ get: (k) => cache[k] ?? null, put: (k, v) => { cache[k] = v; } }) }, LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }, ContentService: { MimeType: { JSON: 1 }, createTextOutput: (t) => ({ setMimeType: () => t }) }, SpreadsheetApp: { getActiveSpreadsheet: () => files.f1 } };
-  const sh = [sheet("x")]; files.f1 = { rename() {}, getSheets: () => sh, insertSheet: (n) => { const s = sheet(n); sh.push(s); return s; }, getSheetByName: (n) => sh.find((s) => s.name === n) || null };
-  vm.createContext(g); vm.runInContext(readFileSync(new URL("../outils/inscriptions.gs", import.meta.url), "utf8"), g); g.installer(); g.installer(); const post = (d) => JSON.parse(g.doPost({ postData: { contents: typeof d === "string" ? d : JSON.stringify(d) } })); return { post, list: files.f1.getSheetByName("Inscrits"), reg: files.f1.getSheetByName("Réglages") };
-}
-test("inscriptions : initiales, numéro, code personnel", () => {
-  const s = fakeScript(), inv = s.reg.rows[0][1], go = (prenom, nom, invitation = inv) => s.post({ action: "inscrire", prenom, nom, invitation }); assert.match(inv, /^FIT-[A-Z2-9]{6}$/);
-  const a = go("Émile", "Durand"), b = go("Jean-Marie", "Le Goff"); assert.match(a.code, /^ED-001-[A-Z2-9]{4}$/); assert.match(b.code, /^JL-002-[A-Z2-9]{4}$/);
-  assert.equal(go("X", "Y", "faux").raison, "invitation"); assert.equal(go("emile", "DURAND").raison, "existe"); for (const n of ["=1+1", "<b>", "A1", ""]) assert.equal(go(n, "Test").raison, "nom", n);
-  assert.equal(s.post({ action: "verifier", code: a.code.toLowerCase().replace(/-/g, " ") }).ok, true); assert.equal(s.post({ action: "verifier", code: "ED-001" }).raison, "code"); assert.equal(s.post({ action: "verifier" }).raison, "code"); assert.equal(s.post("x{").raison, "demande");
-  assert.equal(s.post({ action: "supprimer", code: b.code }).ok, true); assert.match(go("Ana", "Roy").code, /^AR-003-/); s.list.rows[1][5] = "bloqué"; assert.equal(s.post({ action: "verifier", code: a.code }).raison, "bloque");
+import test from "node:test"; import assert from "node:assert/strict"; import { codePour, lireCode, initiales, nomValide } from "../js/codes.js";
+test("codes : initiales, numéro, contrôle", async () => {
+  assert.equal(initiales("Émile", "durand"), "ED"); assert.equal(initiales("Jean-Marie", "Le Goff"), "JL"); const c = await codePour("ED", 12); assert.match(c, /^ED-012-[A-Z2-9]{4}$/); assert.equal((await lireCode(c)).num, 12); assert.equal((await lireCode(c.toLowerCase().replace(/-/g, " "))).code, c);
+  for (const x of ["", "ED-012", "ED-013-" + c.slice(-4), "AD-012-" + c.slice(-4), "<b>", null]) assert.equal(await lireCode(x), null, String(x)); assert.match(await codePour("AB", 1234), /^AB-1234-/); assert.equal((await lireCode(await codePour("AB", 1234))).num, 1234);
+  for (const n of ["=1+1", "<b>", "A1", ""]) assert.equal(nomValide(n), false); assert.equal(nomValide("D'Hondt"), true);
 });
-test("inscriptions : frein après 40 échecs", () => { const s = fakeScript(); for (let i = 0; i < 40; i++) assert.equal(s.post({ action: "verifier", code: "ZZ-999-AAAA" }).raison, "code"); assert.equal(s.post({ action: "verifier", code: "ZZ-999-AAAA" }).raison, "attente"); });
