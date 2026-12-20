@@ -1,5 +1,5 @@
 // Choix de la salle, réglages par machine et morphologie. Mêmes écrans à l'inscription et dans les réglages.
-import * as E from "./engine.js"; import { S, saveKv } from "./store.js"; import * as M from "./model.js"; import { EX, GEAR, BRANDS, newGym } from "./catalog.js"; import { adaptProgram } from "./gym.js"; import { refresh } from "./view-session.js";
+import * as E from "./engine.js"; import * as Ses from "./view-session.js"; import { S, saveKv } from "./store.js"; import * as M from "./model.js"; import { EX, GEAR, BRANDS, newGym } from "./catalog.js"; import { adaptProgram } from "./gym.js"; import { refresh } from "./view-session.js";
 import { $, esc, fmt, intro, icon, rb, sheet, closeSheet, toast, confirmSheet, dateFr } from "./ui.js";
 export const BODY_URL = "https://claude.ai/artifact/NSRkVxeqUwhR6e3KX4WGyY";
 const dec = (v) => (v === null || v === undefined ? "" : String(v).replace(".", ","));
@@ -12,7 +12,7 @@ const gearForm = () => `<label for="gn">Nom</label><input id="gn" data-i="gName"
   <div class="pick">${Object.entries(GEAR).map(([g, o]) => `<h3>${g}</h3>${Object.entries(o).map(([k, l]) => `<button type="button" class="pill" data-a="gGear" data-v="${k}" aria-pressed="${D.gear.includes(k)}">${l}</button>`).join("")}`).join("")}</div>
   ${D.gear.includes("halteres") ? `<h3>Haltères disponibles (kg)</h3><div class="grid3">${fld("gmin", "Du plus léger", D.db.min, "", 'data-i="gDb" data-k="min"')}${fld("gstep", "De combien en", D.db.step, "", 'data-i="gDb" data-k="step"')}${fld("gmax", "Au plus lourd", D.db.max, "", 'data-i="gDb" data-k="max"')}</div><p class="hint" id="dbp">${dbTxt()}</p>` : ""}`;
 const gymForm = () => `<div class="pick">${BRANDS.map((b) => `<button type="button" class="pill" data-a="gBrand" data-v="${b.id}" aria-pressed="${D.brand === b.id}">${esc(b.name)}</button>`).join("")}</div>
-  ${S.settings.setup ? `<h3>Combien de séances par semaine ?</h3><div class="seg">${[2, 3, 4, 5].map((n) => `<button type="button" data-a="gWeek" data-v="${n}" aria-pressed="${S.settings.perWeek === n}">${n}</button>`).join("")}</div><details><summary>Préciser le matériel${icon("down")}</summary>${gearForm()}</details>` : gearForm()}
+  ${S.settings.setup ? `<h3>Ton niveau</h3><div class="seg"><button type="button" data-a="gLevel" data-v="debut" aria-pressed="${S.settings.level === "debut"}">Je débute</button><button type="button" data-a="gLevel" data-v="" aria-pressed="${S.settings.level !== "debut"}">J'ai l'habitude</button></div><p class="hint">${S.settings.level === "debut" ? "3 séances du corps entier, sur machines guidées." : "Haut et bas du corps en alternance, 4 à 5 séances."}</p><h3>Combien de séances par semaine ?</h3><div class="seg">${[2, 3, 4, 5].map((n) => `<button type="button" data-a="gWeek" data-v="${n}" aria-pressed="${S.settings.perWeek === n}">${n}</button>`).join("")}</div><details><summary>Préciser le matériel${icon("down")}</summary>${gearForm()}</details>` : gearForm()}
   <button type="button" class="btn main wide" data-a="gSave">${S.settings.setup ? "Continuer" : "Enregistrer"}</button>`;
 const dbTxt = () => "Proposés : " + E.loadsPreview(D.db, 6).map((v) => fmt(v, 2)).join(", ") + "… jusqu'à " + fmt(D.db.max, 1) + " kg.";
 const drawGym = () => { if (S.settings.setup) return; sheet(isNew ? "Nouvelle salle" : "Ma salle", gymForm(), { tall: true }); return false; };
@@ -75,6 +75,7 @@ export const actions = {
   gUse: async (x) => { if (x.id === S.settings.gym) { closeSheet(); return; } S.settings.gym = x.id; await saveKv("settings"); if (!(await apply(true))) { closeSheet(); toast("Salle active : " + M.gym().name); } },
   gAskDel: (x) => { const g = S.gyms.find((q) => q.id === x.id); confirmSheet(`Supprimer ${g.name} ?`, "Ses réglages de machines seront effacés. Tes séances restent.", "Supprimer", "gDel", `data-id="${g.id}"`); return false; }, gDel: async (x) => { S.gyms = S.gyms.filter((g) => g.id !== x.id); await saveKv("gyms"); listGyms(); },
   gBrand: (x) => { const b = BRANDS.find((q) => q.id === x.v), old = BRANDS.find((q) => q.id === D.brand); if (!D.name.trim() || D.name === "Ma salle" || D.name === old.name) D.name = b.name; D.brand = b.id; D.gear = [...b.gear]; return drawGym(); },
+  gLevel: async (x) => { await Ses.setPreset(x.v); },
   gWeek: async (x) => { S.settings.perWeek = +x.v; await saveKv("settings"); }, bPick: (x) => { B = B === x.v ? null : x.v; },
   gGear: (x) => { D.gear = D.gear.includes(x.v) ? D.gear.filter((g) => g !== x.v) : [...D.gear, x.v]; return drawGym(); }, gSave: () => { if (!(D.db.step > 0 && D.db.min > 0 && D.db.max >= D.db.min)) { toast("Vérifie les haltères disponibles"); return false; } return saveGym(); },
   machine: (x) => { machine(x.id); return false; },

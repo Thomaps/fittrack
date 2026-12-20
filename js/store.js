@@ -68,6 +68,7 @@ export function day(date) { return S.days[date] || { date, meals: {}, water: 0, 
 
 export function exportData() {
   const o = { app: "fittrack", version: 1, exportedAt: new Date().toISOString(), profile: S.profile, settings: S.settings, program: S.program, gyms: S.gyms, access: S.access, rewards: S.rewards, members: S.members, active: S.active };
+  if (S.access) o.owner = { prenom: S.access.prenom, nom: S.access.nom, code: S.access.code };
   for (const n of Object.keys(LISTS)) o[n] = list(n); return o;
 }
 export function checkImport(o) {
@@ -84,4 +85,13 @@ export async function importData(o) {
   });
   return ok;
 }
+// Copies automatiques sur le téléphone : une par jour au plus, les 3 dernières, écrites quand l'app passe en arrière-plan
+const kvGet = (k) => (db ? get(k).catch(() => null) : Promise.resolve(null));
+export const snaps = async () => (await kvGet("snaps")) || [];
+export async function snapshot(today) {
+  if (!S.profile || !db) return; const l = await snaps(); if (l[0] && l[0].date === today) return;
+  const v = [{ date: today, data: exportData() }, ...l].slice(0, 3); await write("kv", (t) => t.objectStore("kv").put(v, "snaps"));
+}
+// Rappel de sauvegarde : une fois par semaine, à partir d'une semaine d'utilisation
+export const backupDue = () => { if (!S.profile || Date.now() - (S.settings.lastExport || 0) < 7 * 864e5) return false; const d = [...Object.keys(S.days), ...Object.values(S.sessions).map((s) => s.date)].sort()[0]; return !!d && Date.now() - new Date(d + "T12:00").getTime() > 7 * 864e5; };
 export const wipe = () => write(["kv", ...Object.keys(LISTS)], (t) => { t.objectStore("kv").clear(); for (const n of Object.keys(LISTS)) t.objectStore(n).clear(); });

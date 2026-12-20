@@ -112,4 +112,9 @@ export const DEFAULT_PROGRAM = [
   { id: "lb", name: "Bas du corps B", items: [it("rdl-halteres", 3), it("presse-pieds-hauts", 4), it("leg-curl-allonge", 3), it("adducteurs", 3), it("abducteurs", 3), it("mollets-presse", 4), it("crunch-poulie", 3)], cardio: { kind: "velo", min: 20 } },
   { id: "hy", name: "Séance libre", items: [it("dev-incline-machine", 3), it("rowing-poulie", 3), it("presse", 3, 12, 15), it("elev-machine", 3), it("pallof", 3)], cardio: { kind: "elliptique", min: 30 } },
 ];
+export const BEGINNER_PROGRAM = [
+  { id: "da", name: "Corps entier A", items: [it("presse", 3, 10, 15), it("chest-press", 3, 10, 15), it("tirage-machine", 3, 10, 15), it("leg-curl-assis", 2, 12, 15), it("crunch-machine", 2)], cardio: { kind: "velo", min: 15 } },
+  { id: "db", name: "Corps entier B", items: [it("leg-extension", 3), it("rowing-machine", 3, 10, 15), it("dev-epaules-machine", 2, 10, 15), it("hip-thrust-machine", 3, 10, 15), it("pallof", 2)], cardio: { kind: "elliptique", min: 15 } },
+  { id: "dc", name: "Corps entier C", items: [it("presse", 3, 10, 15), it("dev-incline-machine", 3, 10, 15), it("tractions-assistees", 3, 8, 12), it("abducteurs", 2), it("mollets-assis", 2)], cardio: { kind: "velo", min: 15 } },
+];
 export const CARDIO = { velo: "Vélo", elliptique: "Elliptique", marche: "Marche" };

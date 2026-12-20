@@ -1,6 +1,6 @@
-import * as E from "./engine.js"; import { S, day, put, list, del, saveKv } from "./store.js"; import * as M from "./model.js"; import * as F from "./foods.js"; import * as scan from "./scan.js";
+import * as E from "./engine.js"; import { S, day, put, list, del, saveKv, backupDue } from "./store.js"; import * as M from "./model.js"; import * as F from "./foods.js"; import * as scan from "./scan.js"; import * as P from "./plus.js";
 import { kilo } from "./mascot.js"; import { levelBar } from "./view-goals.js"; import { $, esc, fmt, icon, info, field, rb, ring, bar, sheet, closeSheet, toast, dateFr, cap, uid, signed } from "./ui.js";
-export const V = { date: E.dayKey(), slot: "r1", pick: null, pending: null, undo: null };
+export const V = { fill: [], date: E.dayKey(), slot: "r1", pick: null, pending: null, undo: null };
 const SLOT = { r1: "Repas 1", r2: "Repas 2", r3: "Repas 3", r4: "Repas 4", r5: "Repas 5", ex: "Extras" }, at = (d, k) => d.meals[k] || [];
 // Repas affichés : ceux prévus dans les réglages, plus ceux déjà remplis ce jour-là
 const slots = (d) => ["r1", "r2", "r3", "r4", "r5"].filter((k, i) => i < S.settings.meals || at(d, k).length);
@@ -26,7 +26,8 @@ function simple() {
   const win = st.windowOn && isT ? (h >= st.windowFrom && h < st.windowTo ? `Repas possibles jusqu'à ${st.windowTo} h` : `Prochain repas à ${st.windowFrom} h`) : "", ex = at(d, "ex").length || st.extras;
   const ses = M.sessions().some((x) => x.date === V.date), late = isT && (h >= 22 || h < 6), full = t.p >= 0.9 * g.protein, mood = late ? "sleep" : ses || full ? "happy" : "open";
   return `${field(isT ? "Aujourd'hui" : cap(dateFr(E.keyTime(V.date), { weekday: "long", day: "numeric", month: "short" })), win, `${strip()}<div class="card hero"><div class="split"><button class="plain" data-a="info" data-k="kcal" aria-label="Voir le calcul de l'objectif">${ring(t.kcal, g.kcal, "Énergie")}</button><button class="plain prot" data-a="info" data-k="protein">${st.game ? kilo(mood, ses ? "lift" : "wave", S.rewards.item) : ""}<span>Protéines</span><b>${fmt(Math.abs(pl))}<small> g</small></b><em>${pl > 0 ? "à manger encore" : "au-dessus de l'objectif"}</em>${bar(t.p, g.protein, "p")}</button></div><p class="foot"><span>Glucides <b class="${t.c > g.carbs ? "bad" : ""}">${fmt(t.c)}</b> / ${fmt(g.carbs)} g</span><span>Lipides <b>${fmt(t.f)}</b> / ${fmt(g.fat)} g</span></p></div>`, "day")}
-  ${st.game ? levelBar() : ""}${guide()}${slots(d).map((k) => slot(k, d)).join("")}${ex ? slot("ex", d) : `<button class="more" data-a="add" data-k="ex">${icon("plus")}Ajouter un extra</button>`}
+  ${backupDue() && isT ? `<section class="card line" data-key="bk"><div><b>Sauvegarde de la semaine</b><small>${S.access ? `Au nom de ${esc(S.access.prenom)}, ` : ""}dans Fichiers ou iCloud</small></div><button class="pill" data-a="export">Enregistrer</button></section>` : ""}${st.game ? levelBar() : ""}${guide()}${slots(d).map((k) => slot(k, d)).join("")}${ex ? slot("ex", d) : `<button class="more" data-a="add" data-k="ex">${icon("plus")}Ajouter un extra</button>`}
+  ${isT && canFill() ? `<button class="btn wide soft adds" data-a="fill">${icon("plus")}Compléter mes protéines</button>` : ""}
   ${weigh()}
   <section class="card line" data-key="eau"><div><b>Eau</b><small>${fmt(d.water / 1000, 2)} sur ${fmt(wt / 1000, 2)} L</small></div><div class="wat">${rb("water", "minus", "Retirer 25 cl", `data-n="-250" ${d.water ? "" : "disabled"}`)}<button class="pill" data-a="water" data-n="250">${icon("plus")}25 cl</button></div></section>
   ${drinks.length ? `<p class="hint bad">${fmt(E.sumItems(drinks).kcal)} kcal liquides : ${esc(drinks.map((x) => x.name).join(", "))}.</p>` : ""}`;
@@ -53,6 +54,15 @@ function slot(k, d) {
   return `<section class="card meal" data-key="${k}"><div class="sh"><div><h2>${SLOT[k]}</h2><p>${it.length ? `${fmt(t.kcal)} kcal, ${fmt(t.p)} g de protéines` : ex ? "Facultatif" : S.settings.full ? "Rien pour l'instant" : first ? "Cherche, scanne ou photographie" : "Rien pour l'instant"}</p></div>${it.length ? rb("slotMenu", "more", `Options, ${SLOT[k]}`, `data-k="${k}"`) : ""}${it.length || S.settings.full || !first ? rb("add", "plus", `Ajouter un aliment, ${SLOT[k]}`, `data-k="${k}"`, "tint") : ""}</div>
    ${it.map((i, n) => `<button class="row" data-a="editItem" data-k="${k}" data-n="${n}"><span><b>${esc(i.name)}</b><small>${i.g ? fmt(i.g) + " g, " : ""}${fmt(i.p, 1)} g prot.${i.est ? ` Estimé : ${fmt(i.lo)} à ${fmt(i.hi)} kcal` : ""}</small></span><span class="val">${fmt(i.kcal)}<small> kcal</small></span></button>`).join("")}
    ${!it.length && !ex && (favs.length || y.length) ? `<div class="chips">${y.length ? `<button class="pill" data-a="yesterday" data-k="${k}">Comme hier</button>` : ""}${favs.map((f) => `<button class="pill" data-a="useFav" data-k="${k}" data-id="${esc(f.id)}">${esc(f.name)}</button>`).join("")}</div>` : ""}${!it.length && !S.settings.full && first ? `<button class="btn wide soft" data-a="add" data-k="${k}">${icon("plus")}Ajouter un aliment</button>` : ""}</section>`;
+}
+// Compléter les protéines : aliments déjà mangés, puis classiques riches en protéines de la base Ciqual
+const CLASSIQUES = ["skyr nature", "fromage blanc 0%", "poulet filet cuit", "dinde escalope cuite", "thon au naturel", "cabillaud cuit", "oeuf dur", "jambon blanc", "crevette cuite", "tofu nature"];
+const left = () => { const d = day(V.date), g = M.goals(V.date), t = M.dayTotals(d); return { p: g.protein - t.p, kcal: g.kcal - t.kcal, c: g.carbs - t.c }; };
+export const canFill = () => { const l = left(); return l.p >= 10 && l.kcal >= 80; };
+async function fillSheet() {
+  await F.loadBase().catch(() => {}); const l = left(), seen = new Set(), mine = recents().map(per100), base = CLASSIQUES.map((q) => F.search(q).find((f) => f.p >= 8));
+  const s = P.fill([...mine, ...base].filter((f) => f && !seen.has(f.name) && seen.add(f.name)), l).slice(0, 8); V.fill = s; const k = slots(day(V.date)).find((q) => !at(day(V.date), q).length) || slots(day(V.date)).pop(); V.slot = k;
+  sheet("Compléter mes protéines", `<p class="hint">Il reste ${fmt(l.p)} g de protéines et ${fmt(Math.max(0, l.kcal))} kcal. Chaque portion tient dans ce reste, glucides compris. Ajout au ${SLOT[k].toLowerCase()}.</p>${s.length ? s.map((x, n) => `<button class="row" data-a="fillAdd" data-n="${n}"><span><b>${esc(x.f.name)}</b><small>${fmt(x.g)} g : ${fmt(x.p)} g de protéines, ${fmt(x.kcal)} kcal</small></span>${icon("plus")}</button>`).join("") : `<p class="hint">Aucun aliment ne tient dans le reste du jour. Les calories sont presque toutes utilisées.</p>`}`);
 }
 const recents = () => { const seen = new Map(); for (const d of list("days").sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 45)) for (const i of M.dayItems(d)) if (i.g && !i.est && !seen.has(i.name)) seen.set(i.name, i); return [...seen.values()].slice(0, 15); };
 const dens = (p, k) => { const v = E.proteinDensity(p, k); return v === null ? "" : fmt(v, 1); };
@@ -84,6 +94,7 @@ const paste = (t) => { try { V.pending = F.parseAnalysis(t); review(); } catch (
 const photo = (err = "") => sheet("Photo du repas", `<ol class="steps"><li>Ouvre la page Scan repas dans Claude et prends ta photo. L'analyse utilise ton abonnement.<a class="btn wide" href="${SCANNER_URL}" target="_blank" rel="noopener">Ouvrir Scan repas</a></li><li>Touche Copier pour FitTrack, puis reviens ici.<button class="btn main wide" data-a="pasteAi">Coller le résultat</button></li></ol>${err ? `<p class="hint bad">${esc(err)}</p>` : ""}<details><summary>Le bouton Coller ne marche pas</summary><textarea id="ptxt" rows="4" aria-label="Résultat à coller" placeholder="Colle le résultat ici"></textarea><button class="btn wide" data-a="pasteTxt">Lire ce texte</button></details>`);
 
 export const actions = {
+  fill: () => { fillSheet(); return false; }, fillAdd: async (x) => { const v = V.fill[+x.n]; await addTo([make(v.f, v.g)]); closeSheet(); toast("Ajouté : " + v.f.name); },
   guideOff: async () => { S.settings.guideOff = true; await saveKv("settings"); }, focusKg: () => { $("#kg").focus(); $("#kg").scrollIntoView({ block: "center", behavior: "smooth" }); return false; },
   goDay: (x) => { V.date = x.d; }, dayType: () => upd((d) => { d.training = !M.isTraining(V.date); }),
   water: (x) => upd((d) => { d.water = Math.max(0, d.water + +x.n); }), coffee: (x) => upd((d) => { if (+x.n > 0) d.coffees.push(V.date === M.today() ? Date.now() : E.keyTime(V.date)); else d.coffees.pop(); }),
