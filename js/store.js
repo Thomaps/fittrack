@@ -94,4 +94,11 @@ export async function snapshot(today) {
 }
 // Rappel de sauvegarde : une fois par semaine, à partir d'une semaine d'utilisation
 export const backupDue = () => { if (!S.profile || Date.now() - (S.settings.lastExport || 0) < 7 * 864e5) return false; const d = [...Object.keys(S.days), ...Object.values(S.sessions).map((s) => s.date)].sort()[0]; return !!d && Date.now() - new Date(d + "T12:00").getTime() > 7 * 864e5; };
+// Transfert vers une nouvelle icône : toutes les données, compressées, dans le presse-papiers (environ 20 Ko pour un an)
+const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+export async function packData() { const z = new Blob([JSON.stringify(exportData())]).stream().pipeThrough(new CompressionStream("gzip")); return "FITDATA." + b64(new Uint8Array(await new Response(z).arrayBuffer())); }
+export async function unpackData(t) {
+  const m = String(t || "").replace(/\s+/g, "").match(/FITDATA\.([A-Za-z0-9+/=]+)/); if (!m) return null;
+  try { const u = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)); return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text()); } catch { return null; }
+}
 export const wipe = () => write(["kv", ...Object.keys(LISTS)], (t) => { t.objectStore("kv").clear(); for (const n of Object.keys(LISTS)) t.objectStore(n).clear(); });
