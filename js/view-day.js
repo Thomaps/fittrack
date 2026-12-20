@@ -8,7 +8,7 @@ import { kilo } from "./mascot.js";
 import * as Fun from "./fun.js";
 import { levelBar } from "./view-goals.js";
 import { $, esc, fmt, icon, info, field, rb, ring, bar, sheet, closeSheet, toast, dateFr, cap, uid, signed } from "./ui.js";
-export const V = { fill: [], date: E.dayKey(), slot: "r1", pick: null, pending: null, undo: null };
+export const V = { fill: [], date: E.dayKey(), slot: "r1", pick: null, pending: null, undo: null, inline: false, perr: "" };
 const SLOT = { r1: "Repas 1", r2: "Repas 2", r3: "Repas 3", r4: "Repas 4", r5: "Repas 5", ex: "Extras" },
   at = (d, k) => d.meals[k] || [];
 // Repas affichés : ceux prévus dans les réglages, plus ceux déjà remplis ce jour-là
@@ -348,28 +348,43 @@ const gotProduct = async (code) => {
     );
   }
 };
-function review() {
+export function reviewBody() {
   const p = V.pending,
     t = E.sumItems(p.items),
     lo = p.items.reduce((a, i) => a + i.lo, 0),
     hi = p.items.reduce((a, i) => a + i.hi, 0);
-  sheet(
-    p.name,
-    `<p class="hint">Estimation à partir d'une photo ou d'un texte. Corrige les quantités qui te semblent fausses.</p><p class="num">${fmt(t.kcal)}<small> kcal, entre ${fmt(lo)} et ${fmt(hi)}</small></p><p class="hint">Protéines ${fmt(t.p)} g, glucides ${fmt(t.c)} g, lipides ${fmt(t.f)} g</p><form data-f="review">${p.items.map((i, n) => `<div class="rev"><label for="rv${n}"><b>${esc(i.name)}</b><small>${fmt(i.kcal)} kcal</small></label><div class="unit"><input id="rv${n}" data-i="rev" data-n="${n}" inputmode="decimal" value="${fmt(i.g).replace(/\s/g, "")}"><span>g</span></div><button type="button" class="rb" data-a="revDel" data-n="${n}" aria-label="Retirer ${esc(i.name)}">${icon("close")}</button></div>`).join("")}<button class="btn main wide">Valider et ajouter au ${SLOT[V.slot].toLowerCase()}</button></form>`,
-  );
+  return `<div class="revbox"><p class="hint">Estimation à partir d'une photo ou d'un texte. Corrige les quantités qui te semblent fausses.</p><p class="num">${fmt(t.kcal)}<small> kcal, entre ${fmt(lo)} et ${fmt(hi)}</small></p><p class="hint">Protéines ${fmt(t.p)} g, glucides ${fmt(t.c)} g, lipides ${fmt(t.f)} g</p><form data-f="review">${p.items.map((i, n) => `<div class="rev"><label for="rv${n}"><b>${esc(i.name)}</b><small>${fmt(i.kcal)} kcal</small></label><div class="unit"><input id="rv${n}" data-i="rev" data-n="${n}" inputmode="decimal" value="${fmt(i.g).replace(/\s/g, "")}"><span>g</span></div><button type="button" class="rb" data-a="revDel" data-n="${n}" aria-label="Retirer ${esc(i.name)}">${icon("close")}</button></div>`).join("")}<button class="btn main wide">Valider et ajouter au ${SLOT[V.slot].toLowerCase()}</button></form></div>`;
+}
+function review() {
+  V.perr = "";
+  if (V.inline) {
+    closeSheet();
+    document.dispatchEvent(new Event("ft-render"));
+    return;
+  }
+  sheet(V.pending.name, reviewBody());
 }
 const paste = (t) => {
   try {
     V.pending = F.parseAnalysis(t);
     review();
   } catch (e) {
-    photo(e.message);
+    if (V.inline) {
+      V.perr = e.message;
+      document.dispatchEvent(new Event("ft-render"));
+    } else photo(e.message);
   }
 };
+// Raccourci iPhone : photo prise et analysée par Apple Intelligence, le résultat revient par le presse-papiers
+export const SHORTCUT = "FitTrack Repas";
+export const PROMPT_REPAS = `Tu es nutritionniste. Analyse la photo de ce repas. Identifie chaque aliment visible et estime son poids en grammes tel qu'il est servi (cuit si cuit). Donne les valeurs nutritionnelles d'après les tables françaises Ciqual. Ajoute une fourchette basse et haute de calories pour chaque aliment, selon ton incertitude sur la portion et l'huile de cuisson. Réponds uniquement avec ce JSON, sans texte autour :
+{"nom":"nom court du repas","aliments":[{"nom":"Riz basmati cuit","grammes":180,"kcal":234,"kcal_min":200,"kcal_max":270,"p":5,"g":51,"l":1,"liquide":false}]}
+p, g et l sont les grammes de protéines, glucides et lipides. liquide vaut true seulement pour une boisson.`;
+export const shortcutUrl = () => "shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT);
 const photo = (err = "") =>
   sheet(
     "Photo du repas",
-    `<ol class="steps"><li>Ouvre la page Scan repas dans Claude et prends ta photo. L'analyse utilise ton abonnement.<a class="btn wide" href="${SCANNER_URL}" target="_blank" rel="noopener">Ouvrir Scan repas</a></li><li>Touche Copier pour FitTrack, puis reviens ici.<button class="btn main wide" data-a="pasteAi">Coller le résultat</button></li></ol>${err ? `<p class="hint bad">${esc(err)}</p>` : ""}<details><summary>Le bouton Coller ne marche pas</summary><textarea id="ptxt" rows="4" aria-label="Résultat à coller" placeholder="Colle le résultat ici"></textarea><button class="btn wide" data-a="pasteTxt">Lire ce texte</button></details>`,
+    `<ol class="steps">${S.settings.photoVia === "raccourci" ? `<li>Prends la photo : le raccourci l'analyse avec Apple Intelligence.<a class="btn wide" href="${shortcutUrl()}">📸 Prendre la photo</a></li><li>Reviens ici une fois le raccourci terminé.` : `<li>Ouvre la page Scan repas dans Claude et prends ta photo. L'analyse utilise ton abonnement.<a class="btn wide" href="${SCANNER_URL}" target="_blank" rel="noopener">Ouvrir Scan repas</a></li><li>Touche Copier pour FitTrack, puis reviens ici.`}<button class="btn main wide" data-a="pasteAi">Coller le résultat</button></li></ol>${err ? `<p class="hint bad">${esc(err)}</p>` : ""}<details><summary>Le bouton Coller ne marche pas</summary><textarea id="ptxt" rows="4" aria-label="Résultat à coller" placeholder="Colle le résultat ici"></textarea><button class="btn wide" data-a="pasteTxt">Lire ce texte</button></details>`,
   );
 
 export const actions = {
@@ -489,18 +504,29 @@ export const actions = {
     );
     return false;
   },
-  pasteAi: async () => {
+  pasteAi: async (x) => {
+    V.inline = !!x.inline;
+    if (V.inline) {
+      V.date = M.today();
+      if (x.k) V.slot = x.k;
+    }
     let t = "";
     try {
       t = await navigator.clipboard.readText();
     } catch {
+      if (V.inline) {
+        V.perr = "Collage refusé par le navigateur. Colle le résultat dans le champ ci-dessous.";
+        return;
+      }
       photo("Collage refusé par le navigateur. Utilise le champ ci-dessous.");
       return false;
     }
     paste(t);
     return false;
   },
-  pasteTxt: () => {
+  pasteTxt: (x) => {
+    V.inline = !!x.inline;
+    if (V.inline) V.date = M.today();
     paste($("#ptxt").value);
     return false;
   },
@@ -510,7 +536,8 @@ export const actions = {
       review();
       return false;
     }
-    closeSheet();
+    V.pending = null;
+    if (!V.inline) closeSheet();
   },
   editItem: (x) => {
     V.slot = x.k;
@@ -654,6 +681,7 @@ export const forms = {
       })),
     );
     V.pending = null;
+    V.inline = false;
     closeSheet();
     toast("Repas ajouté");
   },
@@ -670,8 +698,9 @@ export const inputs = {
     i.g = g;
     const t = E.sumItems(V.pending.items),
       s = (f) => V.pending.items.reduce((a, q) => a + q[f], 0);
-    $("#sheet .num").innerHTML = `${fmt(t.kcal)}<small> kcal, entre ${fmt(s("lo"))} et ${fmt(s("hi"))}</small>`;
+    const box = el.closest(".revbox");
+    box.querySelector(".num").innerHTML = `${fmt(t.kcal)}<small> kcal, entre ${fmt(s("lo"))} et ${fmt(s("hi"))}</small>`;
     el.closest(".rev").querySelector("small").textContent = fmt(i.kcal) + " kcal";
-    $("#sheet .num + .hint").textContent = `Protéines ${fmt(t.p)} g, glucides ${fmt(t.c)} g, lipides ${fmt(t.f)} g`;
+    box.querySelector(".num + .hint").textContent = `Protéines ${fmt(t.p)} g, glucides ${fmt(t.c)} g, lipides ${fmt(t.f)} g`;
   },
 };

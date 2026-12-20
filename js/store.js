@@ -20,6 +20,7 @@ export const DEFAULTS = {
   sound: true,
   awake: true,
   photoAI: true,
+  photoVia: "claude",
   meals: 2,
   perWeek: 4,
   lastExport: null,

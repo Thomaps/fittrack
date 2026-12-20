@@ -68,10 +68,14 @@ const FOOD = [
   [/curry|chili|rago[ûu]t|bolognaise|blanquette/, "🍛"],
 ];
 const norm = (s) => s.toLowerCase().normalize("NFC");
+const seen = new Map(); // un nom déjà vu ne repasse pas par les expressions
 export const emo = (name = "") => {
+  let e = seen.get(name);
+  if (e) return e;
   const n = norm(name);
-  for (const [r, e] of FOOD) if (r.test(n)) return e;
-  return "🍽️";
+  e = (FOOD.find(([r]) => r.test(n)) || [0, "🍽️"])[1];
+  if (seen.size < 2000) seen.set(name, e);
+  return e;
 };
 export const SLOT_EMO = { r1: "☀️", r2: "🌙", r3: "🍴", r4: "🍴", r5: "🍴", ex: "🍪" };
 export const MUSCLE_EMO = {

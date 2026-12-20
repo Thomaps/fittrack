@@ -101,7 +101,10 @@ export const remember = (f) => put("foods", f);
 
 // Analyse collée depuis Claude : on vérifie tout avant de l'accepter
 export function parseAnalysis(text) {
-  const s = String(text || ""),
+  // Les modèles d'Apple ou d'ailleurs ajoutent parfois des guillemets typographiques ou des unités : on les tolère
+  const s = String(text || "")
+      .replace(/[“”«»]/g, '"')
+      .replace(/[‘’]/g, "'"),
     a = s.indexOf("{"),
     b = s.lastIndexOf("}");
   if (a < 0 || b < a) throw new Error("Aucune analyse trouvée. Copie le résultat complet depuis la page Scan repas.");
@@ -113,12 +116,30 @@ export function parseAnalysis(text) {
   }
   const num = (v) => {
     if (v === undefined || v === null || v === "") return null;
-    const n = Number(String(v).replace(",", "."));
+    const n =
+      typeof v === "number"
+        ? v
+        : parseFloat(
+            String(v)
+              .replace(",", ".")
+              .replace(/[^\d.]+/g, " ")
+              .trim(),
+          );
     return Number.isFinite(n) && n >= 0 && n < 10000 ? n : null;
   };
-  const items = (Array.isArray(o.aliments) ? o.aliments : [])
+  const list = o.aliments || o.items || o.foods || o.ingredients;
+  const items = (Array.isArray(list) ? list : [])
     .slice(0, 30)
     .map((i) => {
+      i = {
+        ...i,
+        nom: i.nom || i.name,
+        grammes: i.grammes ?? i.grams ?? i.poids,
+        kcal: i.kcal ?? i.calories,
+        p: i.p ?? i.proteines ?? i.protein,
+        g: i.g ?? i.glucides ?? i.carbs,
+        l: i.l ?? i.lipides ?? i.fat,
+      };
       const g = num(i.grammes),
         kcal = num(i.kcal);
       if (!i.nom || !g || kcal === null) return null;
@@ -133,11 +154,11 @@ export function parseAnalysis(text) {
         f: round(num(i.l) || 0, 1),
         lo: round(Math.min(lo, kcal)),
         hi: round(Math.max(hi, kcal)),
-        liquid: i.liquide === true,
+        liquid: i.liquide === true || i.liquide === "true",
         est: true,
       };
     })
     .filter(Boolean);
   if (!items.length) throw new Error("L'analyse ne contient aucun aliment exploitable.");
-  return { name: String(o.nom || "Repas").slice(0, 60), items };
+  return { name: String(o.nom || o.name || "Repas").slice(0, 60), items };
 }

@@ -3,7 +3,8 @@ import { S, saveKv, saveSoon, snaps, packData, unpackData, exportData, checkImpo
 import * as M from "./model.js";
 import * as Setup from "./view-setup.js";
 import * as Access from "./view-access.js";
-import { $, esc, fmt, intro, sheet, toast, confirmSheet, dateFr, icon } from "./ui.js";
+import { $, esc, fmt, intro, sheet, toast, confirmSheet, dateFr, icon, copy } from "./ui.js";
+import * as Day from "./view-day.js";
 const opt = (o, v) => o.map(([k, l]) => `<option value="${k}" ${String(k) === String(v) ? "selected" : ""}>${l}</option>`).join("");
 const num = (id, l, v, key, ph = "") =>
   `<div><label for="${id}">${l}</label><input id="${id}" inputmode="decimal" autocomplete="off" ${key ? `data-i="opt" data-k="${key}"` : ""} value="${v === null || v === undefined ? "" : String(v).replace(".", ",")}" placeholder="${ph}"></div>`;
@@ -56,7 +57,18 @@ export function open() {
       g1("Mon profil", `<form data-f="profile">${fields(S.profile)}<button class="btn main wide">Enregistrer</button></form>`) +
       g1(
         "Analyse photo",
-        `${sw("photoAI", "Envoyer des photos à analyser")}<p class="hint">${s.photoAI ? "Morphologie, mensurations et repas : la photo part chez Claude, est analysée puis effacée. FitTrack garde seulement le résultat écrit." : "Aucune photo ne part. Tu saisis tes repas et tes mesures à la main."}</p>${s.photoAI ? `<button class="btn wide" data-a="photos">Analyser une photo et voir les résultats</button>` : ""}`,
+        `${sw("photoAI", "Envoyer des photos à analyser")}<p class="hint">${s.photoAI ? "Morphologie, mensurations et repas : la photo part chez Claude, est analysée puis effacée. FitTrack garde seulement le résultat écrit." : "Aucune photo ne part. Tu saisis tes repas et tes mesures à la main."}</p>${
+          s.photoAI
+            ? `<h3>Photos des repas</h3><div class="seg">${[
+                ["claude", "Page Claude"],
+                ["raccourci", "Raccourci iPhone"],
+              ]
+                .map(([k, l]) => `<button data-a="photoVia" data-v="${k}" aria-pressed="${(s.photoVia || "claude") === k}">${l}</button>`)
+                .join(
+                  "",
+                )}</div><p class="hint">${s.photoVia === "raccourci" ? "Apple Intelligence analyse la photo sur les serveurs Private Cloud Compute d'Apple, sans compte et sans frais. La photo n'est pas gardée dans ta photothèque." : "Claude analyse la photo avec ton abonnement Pro. C'est l'estimation la plus fine."}</p>${s.photoVia === "raccourci" ? `<button class="btn wide" data-a="shortcutHelp">Créer le raccourci FitTrack Repas</button>` : ""}<button class="btn wide" data-a="photos">Analyser une photo et voir les résultats</button>`
+            : ""
+        }`,
       ) +
       g1(
         "Ma salle",
@@ -162,6 +174,25 @@ export async function readImport(file) {
   }
 }
 export const actions = {
+  photoVia: async (x) => {
+    S.settings.photoVia = x.v;
+    await saveKv("settings");
+    open();
+    return false;
+  },
+  shortcutHelp: () => {
+    sheet(
+      "Raccourci FitTrack Repas",
+      `<p class="hint">À faire une seule fois, dans l'app Raccourcis. Il faut un iPhone compatible Apple Intelligence.</p><ol class="steps"><li>Ouvre Raccourcis, touche +, puis nomme le raccourci exactement <b>${esc(Day.SHORTCUT)}</b>.</li><li>Ajoute l'action <b>Prendre une photo</b>.</li><li>Ajoute l'action <b>Utiliser le modèle</b> (Apple Intelligence) et choisis le modèle <b>Cloud</b>. Celui de l'appareil ne lit pas les images.</li><li>Dans le champ de la demande, colle le texte ci-dessous, puis insère la variable <b>Photo</b> à la fin.<button class="btn main wide" data-a="copyPrompt">Copier le texte de la demande</button></li><li>Ajoute l'action <b>Copier dans le presse-papiers</b>, avec la réponse du modèle.</li></ol><p class="hint">Ensuite : Nutrition, Prendre la photo. Le raccourci s'ouvre, analyse, copie le résultat. Reviens dans FitTrack et touche Coller le résultat. Les noms exacts des actions peuvent varier d'une version d'iOS à l'autre.</p>`,
+      { tall: true },
+    );
+    return false;
+  },
+  copyPrompt: async () => {
+    await copy(Day.PROMPT_REPAS);
+    toast("Texte copié");
+    return false;
+  },
   checkUpdate: async () => {
     const r = "serviceWorker" in navigator && (await navigator.serviceWorker.getRegistration());
     if (!r) return (toast("Mises à jour indisponibles dans ce navigateur"), false);

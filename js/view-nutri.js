@@ -2,9 +2,25 @@
 import * as E from "./engine.js";
 import { S, list, del } from "./store.js";
 import * as M from "./model.js";
-import { nextSlot } from "./view-day.js";
+import { nextSlot, V, reviewBody, shortcutUrl, SCANNER_URL } from "./view-day.js";
 import { emo } from "./fun.js";
 import { esc, fmt, icon, info, field, rb, bar, dateFr, toast, copy } from "./ui.js";
+// Photo du repas : tout se passe ici, de la prise de vue à l'ajout
+let pick = null;
+const NAMES = { r1: "Repas 1", r2: "Repas 2", r3: "Repas 3", r4: "Repas 4", r5: "Repas 5", ex: "Extras" };
+function snap(next) {
+  const st = S.settings,
+    k = pick || next,
+    ks = [...["r1", "r2", "r3", "r4", "r5"].slice(0, st.meals), "ex"];
+  if (!st.photoAI)
+    return `<section class="card snap" data-key="snap"><button class="btn main wide" data-a="add" data-today="1" data-k="${k}">🔎 Ajouter un aliment</button></section>`;
+  const sc = st.photoVia === "raccourci";
+  return `<section class="card snap" data-key="snap"><div class="sh"><div><h2>📸 Photo du repas</h2><p>${sc ? "Analyse par Apple Intelligence" : "Analyse par Claude, sur ton abonnement"}</p></div></div><div class="seg">${ks.map((q) => `<button data-a="nPick" data-k="${q}" aria-pressed="${q === k}">${st.meals > 3 ? NAMES[q].replace("Repas ", "R") : NAMES[q]}</button>`).join("")}</div>${
+    V.pending && V.inline
+      ? `${reviewBody()}<button class="btn wide" data-a="nRevOff">Annuler</button>`
+      : `<div class="two"><a class="btn main" href="${sc ? shortcutUrl() : SCANNER_URL}" ${sc ? "" : 'target="_blank" rel="noopener"'}>📸 Prendre la photo</a><button class="btn soft" data-a="pasteAi" data-inline="1" data-k="${k}">📋 Coller</button></div>${V.perr ? `<p class="hint bad">${esc(V.perr)}</p>` : ""}<p class="hint">${sc ? "Le raccourci prend la photo, l'analyse et copie le résultat. Reviens ici et touche Coller." : "La page Claude prend la photo et l'analyse. Touche Copier pour FitTrack, reviens ici et touche Coller."} La photo n'est gardée nulle part : seul le résultat écrit reste.</p><details><summary>Le bouton Coller ne marche pas</summary><textarea id="ptxt" rows="4" aria-label="Résultat à coller" placeholder="Colle le résultat ici"></textarea><button class="btn wide" data-a="pasteTxt" data-inline="1">Lire ce texte</button></details>`
+  }<button class="btn wide" data-a="add" data-today="1" data-k="${k}">🔎 Chercher un aliment à la place</button></section>`;
+}
 const D = 7,
   short = (k) => dateFr(E.keyTime(k), { weekday: "narrow" });
 function week() {
@@ -64,7 +80,7 @@ export function render() {
     slot = nextSlot();
   const txt = shop.map((s) => `${s.name} : ${s.g >= 1000 ? fmt(s.g / 1000, 1) + " kg" : fmt(Math.round(s.g / 10) * 10) + " g"}`).join("\n");
   return `${field("Nutrition", tr ? "Jour d'entraînement" : "Jour de repos")}
-  <section class="card snap" data-key="snap"><div class="two">${S.settings.photoAI ? `<button class="btn main" data-a="photo" data-today="1" data-k="${slot}">📸 Photo</button>` : ""}<button class="btn ${S.settings.photoAI ? "soft" : "main"}" data-a="add" data-today="1" data-k="${slot}">🔎 Chercher</button></div>${S.settings.photoAI ? `<p class="hint">Photographie ton assiette : Claude reconnaît les aliments et estime les calories, avec une fourchette. Tu corriges avant d'ajouter.</p>` : ""}</section>
+  ${snap(slot)}
   <section class="card" data-key="obj"><div class="sh"><div><h2>Aujourd'hui</h2><p>${fmt(Math.max(0, g.kcal - t.kcal))} kcal restantes sur ${fmt(g.kcal)}</p></div></div><div class="macs">${m("Énergie", t.kcal, g.kcal, "kcal", "kcal", "p")}${m("Protéines", t.p, g.protein, "g", "protein", "p")}${m("Glucides", t.c, g.carbs, "g", "", t.c > g.carbs ? "c over" : "c")}${m("Lipides", t.f, g.fat, "g", "", "f")}</div><p class="hint">Glucides plafonnés à ${fmt(g.carbs)} g ${tr ? "les jours de séance" : "les jours de repos"}, lipides au moins ${fmt(g.fat)} g. Le détail de chaque calcul s'ouvre avec le point d'interrogation.</p></section>
   <section class="card" data-key="w"><div class="sh"><div><h2>7 derniers jours</h2><p>Barres : ce que tu as mangé. Traits : l'objectif du jour.</p></div></div>${chart(w)}
   ${f.length ? `<dl class="stats"><div><dt>Calories moyennes</dt><dd>${fmt(avg(f.map((x) => x.t.kcal)))}<small> kcal</small></dd></div><div><dt>Écart à l'objectif</dt><dd>${E.round(gap) > 0 ? "+" : ""}${fmt(gap)}<small> kcal/j</small></dd></div><div><dt>Protéines moyennes</dt><dd>${fmt(avg(f.map((x) => x.t.p)))}<small> g</small></dd></div><div><dt>Objectif protéines</dt><dd>${pDays}<small> / ${f.length} jours</small></dd></div><div><dt>Glucides moyens</dt><dd>${fmt(avg(f.map((x) => x.t.c)))}<small> g</small></dd></div><div><dt>Calories liquides</dt><dd class="${liq ? "bad" : "ok"}">${fmt(liq)}<small> kcal</small></dd></div></dl>` : `<p class="hint">Les moyennes apparaissent dès le premier repas saisi.</p>`}</section>
@@ -78,6 +94,15 @@ export function render() {
   <section class="card" data-key="shop"><div class="sh"><div><h2>Liste de courses</h2><p>Pour refaire les 7 derniers jours</p></div>${shop.length ? `<button class="pill" data-a="nShop" data-c="${esc(txt)}">${icon("share")}Envoyer</button>` : ""}</div>${shop.length ? shop.map((s) => `<div class="row"><i class="fe">${emo(s.name)}</i><span><b>${esc(s.name)}</b></span><span class="val">${s.g >= 1000 ? `${fmt(s.g / 1000, 1)}<small> kg</small>` : `${fmt(Math.round(s.g / 10) * 10)}<small> g</small>`}</span></div>`).join("") : `<p class="hint">La liste se remplit avec ce que tu saisis.</p>`}</section>`;
 }
 export const actions = {
+  nPick: (x) => {
+    pick = x.k;
+    if (V.inline && V.pending) V.slot = x.k;
+  },
+  nRevOff: () => {
+    V.pending = null;
+    V.inline = false;
+    V.perr = "";
+  },
   nFavDel: async (x) => {
     await del("favs", x.id);
     toast("Repas type supprimé");
