@@ -1,32 +1,92 @@
 // Onglet Nutrition : objectifs expliqués, 7 derniers jours, sources de protéines, repas types, liste de courses
-import * as E from "./engine.js"; import { S, list, del } from "./store.js"; import * as M from "./model.js"; import { nextSlot } from "./view-day.js"; import { esc, fmt, icon, info, field, rb, bar, dateFr, toast, copy } from "./ui.js";
-const D = 7, short = (k) => dateFr(E.keyTime(k), { weekday: "narrow" });
+import * as E from "./engine.js";
+import { S, list, del } from "./store.js";
+import * as M from "./model.js";
+import { nextSlot } from "./view-day.js";
+import { esc, fmt, icon, info, field, rb, bar, dateFr, toast, copy } from "./ui.js";
+const D = 7,
+  short = (k) => dateFr(E.keyTime(k), { weekday: "narrow" });
 function week() {
-  const t = M.today(), out = [];
-  for (let i = D - 1; i >= 0; i--) { const date = E.addDays(t, -i), d = S.days[date], tot = d ? M.dayTotals(d) : null, g = M.goals(date); out.push({ date, d, t: tot, g, has: !!(tot && tot.kcal > 0) }); }
+  const t = M.today(),
+    out = [];
+  for (let i = D - 1; i >= 0; i--) {
+    const date = E.addDays(t, -i),
+      d = S.days[date],
+      tot = d ? M.dayTotals(d) : null,
+      g = M.goals(date);
+    out.push({ date, d, t: tot, g, has: !!(tot && tot.kcal > 0) });
+  }
   return out;
 }
 function chart(w) {
-  const H = 150, top = Math.max(...w.map((x) => Math.max(x.g.kcal, x.t ? x.t.kcal : 0))) * 1.1, Y = (v) => H - (v / top) * H, bw = 100 / D;
-  return `<svg class="kbar" viewBox="0 0 100 ${H + 18}" preserveAspectRatio="none" role="img" aria-label="Calories des 7 derniers jours comparées à l'objectif">${w.map((x, i) => { const v = x.t ? x.t.kcal : 0, y = Y(v); return `${v ? `<rect class="${v > x.g.kcal * 1.05 ? "over" : ""}" x="${(i * bw + bw * 0.2).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * 0.6).toFixed(1)}" height="${(H - y).toFixed(1)}" rx="1.5"/>` : ""}<path class="goal" d="M${(i * bw + bw * 0.08).toFixed(1)} ${Y(x.g.kcal).toFixed(1)}h${(bw * 0.84).toFixed(1)}"/>`; }).join("")}</svg><div class="kdays">${w.map((x) => `<span${x.date === M.today() ? ' class="on"' : ""}>${short(x.date)}</span>`).join("")}</div>`;
+  const H = 150,
+    top = Math.max(...w.map((x) => Math.max(x.g.kcal, x.t ? x.t.kcal : 0))) * 1.1,
+    Y = (v) => H - (v / top) * H,
+    bw = 100 / D;
+  return `<svg class="kbar" viewBox="0 0 100 ${H + 18}" preserveAspectRatio="none" role="img" aria-label="Calories des 7 derniers jours comparées à l'objectif">${w
+    .map((x, i) => {
+      const v = x.t ? x.t.kcal : 0,
+        y = Y(v);
+      return `${v ? `<rect class="${v > x.g.kcal * 1.05 ? "over" : ""}" x="${(i * bw + bw * 0.2).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * 0.6).toFixed(1)}" height="${(H - y).toFixed(1)}" rx="1.5"/>` : ""}<path class="goal" d="M${(i * bw + bw * 0.08).toFixed(1)} ${Y(x.g.kcal).toFixed(1)}h${(bw * 0.84).toFixed(1)}"/>`;
+    })
+    .join(
+      "",
+    )}</svg><div class="kdays">${w.map((x) => `<span${x.date === M.today() ? ' class="on"' : ""}>${short(x.date)}</span>`).join("")}</div>`;
 }
 const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 export function render() {
-  const g = M.goals(), td = S.days[M.today()], t = td ? M.dayTotals(td) : { kcal: 0, p: 0, c: 0, f: 0 }, w = week(), f = w.filter((x) => x.has), tr = M.isTraining(M.today());
-  const pDays = f.filter((x) => x.t.p >= 0.9 * x.g.protein).length, liq = f.reduce((a, x) => a + E.sumItems(M.hasDrink(x.d)).kcal, 0), gap = avg(f.map((x) => x.t.kcal - x.g.kcal));
-  const m = (l, v, goal, u, k, cls) => `<div class="mac"><p><span>${l} ${k ? info(k) : ""}</span><b>${fmt(v)}<small> / ${fmt(goal)} ${u}</small></b></p>${bar(v, goal, cls)}</div>`;
-  const items = f.flatMap((x) => M.dayItems(x.d)), src = new Map(); for (const i of items) { if (!i.g || i.liquid) continue; const s = src.get(i.name) || { name: i.name, p: 0, kcal: 0, g: 0, n: 0 }; s.p += i.p; s.kcal += i.kcal; s.g += i.g; s.n++; src.set(i.name, s); }
-  const best = [...src.values()].sort((a, b) => b.p - a.p).slice(0, 6), shop = [...src.values()].sort((a, b) => b.g - a.g).slice(0, 15), favs = list("favs").sort((a, b) => (b.used || 0) - (a.used || 0)), slot = nextSlot();
+  const g = M.goals(),
+    td = S.days[M.today()],
+    t = td ? M.dayTotals(td) : { kcal: 0, p: 0, c: 0, f: 0 },
+    w = week(),
+    f = w.filter((x) => x.has),
+    tr = M.isTraining(M.today());
+  const pDays = f.filter((x) => x.t.p >= 0.9 * x.g.protein).length,
+    liq = f.reduce((a, x) => a + E.sumItems(M.hasDrink(x.d)).kcal, 0),
+    gap = avg(f.map((x) => x.t.kcal - x.g.kcal));
+  const m = (l, v, goal, u, k, cls) =>
+    `<div class="mac"><p><span>${l} ${k ? info(k) : ""}</span><b>${fmt(v)}<small> / ${fmt(goal)} ${u}</small></b></p>${bar(v, goal, cls)}</div>`;
+  const items = f.flatMap((x) => M.dayItems(x.d)),
+    src = new Map();
+  for (const i of items) {
+    if (!i.g || i.liquid) continue;
+    const s = src.get(i.name) || { name: i.name, p: 0, kcal: 0, g: 0, n: 0 };
+    s.p += i.p;
+    s.kcal += i.kcal;
+    s.g += i.g;
+    s.n++;
+    src.set(i.name, s);
+  }
+  const best = [...src.values()].sort((a, b) => b.p - a.p).slice(0, 6),
+    shop = [...src.values()].sort((a, b) => b.g - a.g).slice(0, 15),
+    favs = list("favs").sort((a, b) => (b.used || 0) - (a.used || 0)),
+    slot = nextSlot();
   const txt = shop.map((s) => `${s.name} : ${s.g >= 1000 ? fmt(s.g / 1000, 1) + " kg" : fmt(Math.round(s.g / 10) * 10) + " g"}`).join("\n");
   return `${field("Nutrition", tr ? "Jour d'entraînement" : "Jour de repos")}
   <section class="card" data-key="obj"><div class="sh"><div><h2>Aujourd'hui</h2><p>${fmt(Math.max(0, g.kcal - t.kcal))} kcal restantes sur ${fmt(g.kcal)}</p></div></div><div class="macs">${m("Énergie", t.kcal, g.kcal, "kcal", "kcal", "p")}${m("Protéines", t.p, g.protein, "g", "protein", "p")}${m("Glucides", t.c, g.carbs, "g", "", t.c > g.carbs ? "c over" : "c")}${m("Lipides", t.f, g.fat, "g", "", "f")}</div><p class="hint">Glucides plafonnés à ${fmt(g.carbs)} g ${tr ? "les jours de séance" : "les jours de repos"}, lipides au moins ${fmt(g.fat)} g. Le détail de chaque calcul s'ouvre avec le point d'interrogation.</p></section>
   <section class="card" data-key="w"><div class="sh"><div><h2>7 derniers jours</h2><p>Barres : ce que tu as mangé. Traits : l'objectif du jour.</p></div></div>${chart(w)}
   ${f.length ? `<dl class="stats"><div><dt>Calories moyennes</dt><dd>${fmt(avg(f.map((x) => x.t.kcal)))}<small> kcal</small></dd></div><div><dt>Écart à l'objectif</dt><dd>${E.round(gap) > 0 ? "+" : ""}${fmt(gap)}<small> kcal/j</small></dd></div><div><dt>Protéines moyennes</dt><dd>${fmt(avg(f.map((x) => x.t.p)))}<small> g</small></dd></div><div><dt>Objectif protéines</dt><dd>${pDays}<small> / ${f.length} jours</small></dd></div><div><dt>Glucides moyens</dt><dd>${fmt(avg(f.map((x) => x.t.c)))}<small> g</small></dd></div><div><dt>Calories liquides</dt><dd class="${liq ? "bad" : "ok"}">${fmt(liq)}<small> kcal</small></dd></div></dl>` : `<p class="hint">Les moyennes apparaissent dès le premier repas saisi.</p>`}</section>
   <section class="card" data-key="src"><h2>Tes sources de protéines</h2><p class="hint">Sur 7 jours, avec la densité : grammes de protéines pour 100 kcal. Au-dessus de 10, l'aliment nourrit beaucoup pour peu de calories.</p>${best.length ? best.map((s) => `<div class="row"><span><b>${esc(s.name)}</b><small>${fmt(s.p)} g de protéines, ${s.n} fois</small></span><span class="val">${fmt((s.p / s.kcal) * 100, 1)}<small> g/100 kcal</small></span></div>`).join("") : `<p class="hint">Rien encore cette semaine.</p>`}</section>
-  <section class="card" data-key="fav"><div class="sh"><div><h2>Repas types</h2><p>${favs.length ? `Un toucher l'ajoute au ${slot === "ex" ? "extras" : "repas " + slot.slice(1)} d'aujourd'hui` : "Enregistre un repas depuis Jour, menu ··· d'un repas"}</p></div></div>${favs.map((x) => { const s = E.sumItems(x.items); return `<div class="rec"><button class="row" data-a="useFav" data-today="1" data-k="${slot}" data-id="${esc(x.id)}"><span><b>${esc(x.name)}</b><small>${fmt(s.kcal)} kcal, ${fmt(s.p)} g de protéines</small></span>${icon("plus")}</button>${rb("nFavDel", "trash", "Supprimer " + x.name, `data-id="${esc(x.id)}"`)}</div>`; }).join("")}</section>
+  <section class="card" data-key="fav"><div class="sh"><div><h2>Repas types</h2><p>${favs.length ? `Un toucher l'ajoute au ${slot === "ex" ? "extras" : "repas " + slot.slice(1)} d'aujourd'hui` : "Enregistre un repas depuis Jour, menu ··· d'un repas"}</p></div></div>${favs
+    .map((x) => {
+      const s = E.sumItems(x.items);
+      return `<div class="rec"><button class="row" data-a="useFav" data-today="1" data-k="${slot}" data-id="${esc(x.id)}"><span><b>${esc(x.name)}</b><small>${fmt(s.kcal)} kcal, ${fmt(s.p)} g de protéines</small></span>${icon("plus")}</button>${rb("nFavDel", "trash", "Supprimer " + x.name, `data-id="${esc(x.id)}"`)}</div>`;
+    })
+    .join("")}</section>
   <section class="card" data-key="shop"><div class="sh"><div><h2>Liste de courses</h2><p>Pour refaire les 7 derniers jours</p></div>${shop.length ? `<button class="pill" data-a="nShop" data-c="${esc(txt)}">${icon("share")}Envoyer</button>` : ""}</div>${shop.length ? shop.map((s) => `<div class="row"><span><b>${esc(s.name)}</b></span><span class="val">${s.g >= 1000 ? `${fmt(s.g / 1000, 1)}<small> kg</small>` : `${fmt(Math.round(s.g / 10) * 10)}<small> g</small>`}</span></div>`).join("") : `<p class="hint">La liste se remplit avec ce que tu saisis.</p>`}</section>`;
 }
 export const actions = {
-  nFavDel: async (x) => { await del("favs", x.id); toast("Repas type supprimé"); },
-  nShop: async (x) => { try { if (navigator.share) await navigator.share({ text: "Courses FitTrack\n" + x.c }); else toast((await copy(x.c)) ? "Liste copiée" : "Copie impossible"); } catch (e) { if (e.name !== "AbortError") toast((await copy(x.c)) ? "Liste copiée" : "Copie impossible"); } return false; },
+  nFavDel: async (x) => {
+    await del("favs", x.id);
+    toast("Repas type supprimé");
+  },
+  nShop: async (x) => {
+    try {
+      if (navigator.share) await navigator.share({ text: "Courses FitTrack\n" + x.c });
+      else toast((await copy(x.c)) ? "Liste copiée" : "Copie impossible");
+    } catch (e) {
+      if (e.name !== "AbortError") toast((await copy(x.c)) ? "Liste copiée" : "Copie impossible");
+    }
+    return false;
+  },
 };
