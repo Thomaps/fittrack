@@ -12,9 +12,20 @@ export const SKINS = {
   prune: ["Avo", "#6B1F7C"],
   nuit: ["Luna", "#13233A"],
   ambre: ["Champion", "#8A4B00"],
+  aurore: ["Aurore", "#312E81"], // surprise de défi
 };
 export const FREE = ["emeraude", "cobalt", "corail"]; // au choix dès le départ
-export const ITEMS = { bandeau: "Bandeau", lunettes: "Lunettes", medaille: "Médaille", cape: "Cape", couronne: "Couronne" };
+export const ITEMS = {
+  bandeau: "Bandeau",
+  lunettes: "Lunettes",
+  medaille: "Médaille",
+  cape: "Cape",
+  couronne: "Couronne",
+  casquette: "Casquette",
+  serviette: "Serviette",
+  ceinture: "Ceinture de champion",
+  laurier: "Lauriers",
+};
 // niveau -> cadeau
 export const GIFTS = {
   2: ["skin", "rose"],

@@ -115,6 +115,19 @@
   --mk: #b98600;
   --mf: #2a2000;
 }
+[data-skin="aurore"] {
+  --field: #312e81;
+  --f2: #4338ca;
+  --track: #1e1b4b;
+  --fill: #4f46e5;
+  --pl: #4338ca;
+  --tl: #e8e7ff;
+  --pd: #a5b4fc;
+  --td: #25234f;
+  --mb: #5eead4;
+  --mk: #0f766e;
+  --mf: #042f2e;
+}
 [data-skin="ambre"] {
   --field: #8a4b00;
   --f2: #a4641a;
@@ -1326,11 +1339,11 @@ button.row:active {
     inset 0 1px 1px var(--glh),
     inset 0 0 0 0.5px var(--rim),
     0 4px 12px rgba(0, 0, 0, 0.1);
-  transform: translate3d(calc(var(--p, 0) * 100%), 0, 0);
+  translate: calc(var(--p, 0) * 100%) 0;
   transition:
-    transform 0.55s cubic-bezier(0.25, 1.4, 0.4, 1),
+    translate 0.55s cubic-bezier(0.25, 1.4, 0.4, 1),
     scale 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
-  will-change: transform;
+  will-change: translate, scale;
 }
 #nav.drag .lens {
   transition: scale 0.2s ease-out;
@@ -3141,4 +3154,69 @@ details[open] > summary .ic {
 #cw + .seg button,
 .seg button {
   min-width: 0;
+}
+.kilo .cap {
+  fill: #1f3fe0;
+}
+.kilo .cap2 {
+  fill: #142ca6;
+}
+.kilo .tw {
+  fill: #fff;
+  stroke: #c9d2d6;
+  stroke-width: 1.5;
+}
+.kilo .belt {
+  fill: #2b2b2e;
+}
+.kilo .buckle {
+  fill: #ffd43b;
+  stroke: #a87400;
+  stroke-width: 2;
+}
+.kilo .lau path {
+  fill: none;
+  stroke: #3f8f3a;
+  stroke-width: 3;
+}
+.kilo .lau ellipse {
+  fill: #4caf50;
+}
+.chal {
+  padding: 12px 0;
+  border-top: 0.5px solid var(--ln);
+}
+.chal:first-of-type {
+  border-top: 0;
+}
+.chal > b {
+  display: block;
+  font-weight: 650;
+}
+.chal > small {
+  display: block;
+  color: var(--mut);
+  font-size: 14px;
+  margin: 2px 0 8px;
+}
+.chal .cf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+}
+.chal .cf small {
+  color: var(--mut);
+  font-size: 14px;
+}
+.chal.won .cf small {
+  color: var(--ok);
+  font-weight: 650;
+}
+.chal.lost {
+  opacity: 0.7;
+}
+.row.off {
+  opacity: 0.5;
 }

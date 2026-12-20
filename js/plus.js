@@ -1,5 +1,5 @@
 // Calculs purs des ajouts : reprise, séance courte, compléter le repas, défi entre inscrits. Testés dans tests/plus.test.mjs.
-import { daysBetween, pickLoad, round } from "./engine.js";
+import { daysBetween, addDays, pickLoad, round } from "./engine.js";
 export const REPRISE_GAP = 10,
   REPRISE_DAYS = 7,
   REPRISE_LOAD = 0.8;
@@ -115,3 +115,64 @@ export function makeProgram({ days = 4, minutes = 60, level = "", avoid = [], ge
     return { id: "p" + d, name, items, ...(cardio && kinds.length ? { cardio: { kind: kinds[d % kinds.length], min: cardio } } : {}) };
   });
 }
+
+// Défis à durée limitée. Le poids se juge sur la moyenne 7 jours, avec une cible fixée à un rythme sûr :
+// aller plus vite ne rapporte rien de plus. Chaque défi réussi débloque une surprise cosmétique.
+export const SAFE_PCT = 0.6; // % du poids par semaine
+export const SURPRISES = ["item:casquette", "item:serviette", "skin:aurore", "item:ceinture", "item:laurier"];
+export const CHAL = {
+  kg: { name: "Poids", weeks: [4, 8, 12] },
+  taille: { name: "Tour de taille", weeks: [6] },
+  seances: { name: "Régularité", weeks: [4] },
+  proteines: { name: "Protéines", weeks: [4] },
+  liquides: { name: "Zéro calorie liquide", weeks: [4] },
+};
+// Nouveau défi : cible calculée à partir des données du jour. null si les données manquent.
+export function chalNew(kind, weeks, d) {
+  const end = addDays(d.today, weeks * 7),
+    base = { id: kind + d.today, kind, start: d.today, end, weeks };
+  if (kind === "kg") {
+    if (!d.avg) return null;
+    const loss = round((d.avg * SAFE_PCT * weeks) / 100, 1);
+    return { ...base, from: round(d.avg, 1), target: round(d.avg - loss, 1), goal: loss };
+  }
+  if (kind === "taille") {
+    if (!d.waist) return null;
+    return { ...base, from: d.waist, target: round(d.waist - 2, 1), goal: 2 };
+  }
+  if (kind === "seances") return { ...base, goal: d.perWeek * weeks };
+  if (kind === "proteines") return { ...base, goal: 5 * weeks };
+  if (kind === "liquides") return { ...base, goal: Math.round(weeks * 7 * 0.7) }; // au moins 70 % des jours saisis, tous à zéro
+  return null;
+}
+// État d'un défi : avancement de 0 à 1, valeur lisible, réussi, raté ou en cours
+export function chalState(c, d) {
+  const left = daysBetween(d.today, c.end),
+    over = left < 0,
+    inside = (x) => x >= c.start && x <= c.end;
+  let k = 0,
+    val = 0,
+    fail = false;
+  if (c.kind === "kg") {
+    val = d.avgAt(c.end < d.today ? c.end : d.today);
+    k = val === null ? 0 : (c.from - val) / (c.from - c.target);
+  } else if (c.kind === "taille") {
+    const w = d.waists.filter((x) => inside(x.date)).pop();
+    val = w ? w.cm : null;
+    k = val === null ? 0 : (c.from - val) / (c.from - c.target);
+  } else if (c.kind === "seances") {
+    val = new Set(d.sessions.filter(inside)).size;
+    k = val / c.goal;
+  } else if (c.kind === "proteines") {
+    val = d.days.filter((x) => inside(x.date) && x.protein).length;
+    k = val / c.goal;
+  } else if (c.kind === "liquides") {
+    const l = d.days.filter((x) => inside(x.date) && x.log);
+    val = l.length;
+    fail = l.some((x) => x.liq > 0);
+    k = fail ? 0 : val / c.goal;
+  }
+  const won = !fail && k >= 1;
+  return { k: Math.max(0, Math.min(1, k)), val, won, lost: !won && (fail || over), left: Math.max(0, left) };
+}
+export const surprise = (have) => SURPRISES.find((s) => !have.includes(s)) || null;

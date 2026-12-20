@@ -5,6 +5,7 @@ import * as R from "./rewards.js";
 import * as P from "./plus.js";
 import * as scan from "./scan.js";
 import { qr } from "./qr.js";
+import * as E from "./engine.js";
 import { weekStart } from "./engine.js";
 import { kilo, box, confetti, setWho } from "./mascot.js";
 import { $, esc, fmt, icon, rb, bar, field, sheet, closeSheet, toast, uid } from "./ui.js";
@@ -24,15 +25,20 @@ export function render() {
   const s = M.score(),
     w = s.week,
     rw = S.rewards,
-    sk = [...R.FREE, ...R.owned(rw.opened, "skin")],
-    it = R.owned(rw.opened, "item"),
-    lv = (k, v) => Object.keys(R.GIFTS).find((l) => R.GIFTS[l][0] === k && R.GIFTS[l][1] === v),
+    ex = rw.extra || [],
+    sk = [...R.FREE, ...R.owned(rw.opened, "skin"), ...ex.filter((x) => x.startsWith("skin:")).map((x) => x.slice(5))],
+    it = [...R.owned(rw.opened, "item"), ...ex.filter((x) => x.startsWith("item:")).map((x) => x.slice(5))],
+    lv = (k, v) => {
+      const l = Object.keys(R.GIFTS).find((n) => R.GIFTS[n][0] === k && R.GIFTS[n][1] === v);
+      return l ? "Niveau " + l : "Défi";
+    },
     goal = (k, ic, l, u) =>
       `<div class="goal">${ringS(w[k][0], w[k][1], ic)}<b>${w[k][0]}<small> / ${w[k][1]}</small></b><span>${l}</span></div>`;
   const all = Object.values(w).every(([v, g]) => v >= g),
     got = s.badges.filter((b) => b.ok).length;
   return `${field("Objectifs", s.streak > 1 ? `${s.streak} semaines réussies d'affilée` : "", `<div class="card hero me">${kilo(all ? "happy" : "open", all ? "lift" : "wave", rw.item)}<div><p>Niveau</p><b>${s.level}</b><small>${fmt(s.points)} points</small></div></div>${levelBar()}`)}
   <section class="card" data-key="wk"><div class="sh"><div><h2>Cette semaine</h2><p>${all ? "Les trois objectifs sont atteints" : `${R.PTS.week} points par objectif atteint`}</p></div></div><div class="goals">${goal("sessions", "seance", "séances")}${goal("protein", "jour", "jours de protéines")}${goal("log", "pen", "jours notés")}</div></section>
+  ${chals()}
   <section class="card" data-key="defi"><div class="sh"><div><h2>Défi de la semaine</h2><p>Seul compte le nombre de séances</p></div>${rb("defiMe", "share", "Mon score à montrer")}</div>${board(w.sessions[0])}<div class="two"><button class="btn" data-a="defiScan">${icon("scan")}Scanner un ami</button><button class="btn" data-a="defiPaste">Coller un score</button></div></section>
   <section class="card" data-key="mine"><div class="sh"><div><h2>Mes vrais cadeaux</h2><p>Ce que tu t'offres quand tu tiens</p></div>${rb("mineNew", "plus", "Ajouter un cadeau", "", "tint")}</div>${
     rw.mine.length
@@ -51,7 +57,7 @@ export function render() {
     .map(([k, [n]]) =>
       sk.includes(k)
         ? `<button data-a="skin" data-v="${k}" aria-pressed="${rw.skin === k}"><i class="kk">${kilo("open", "down", "", "", k)}</i>${n}</button>`
-        : `<button disabled aria-label="${n}, à débloquer au niveau ${lv("skin", k)}"><i class="kk lock">${kilo("open", "down", "", "", k)}</i><u>${icon("lock")}</u>Niveau ${lv("skin", k)}</button>`,
+        : `<button disabled aria-label="${n}, à débloquer, ${lv("skin", k)}"><i class="kk lock">${kilo("open", "down", "", "", k)}</i><u>${icon("lock")}</u>${lv("skin", k)}</button>`,
     )
     .join("")}</div>
   </section>
@@ -59,7 +65,7 @@ export function render() {
     .map(([k, n]) =>
       it.includes(k)
         ? `<button data-a="item" data-v="${k}" aria-pressed="${rw.item === k}"><i class="kk">${kilo("open", "down", k)}</i>${n}</button>`
-        : `<button disabled aria-label="${n}, à débloquer au niveau ${lv("item", k)}"><i class="kk lock">${kilo("open", "down", k)}</i><u>${icon("lock")}</u>Niveau ${lv("item", k)}</button>`,
+        : `<button disabled aria-label="${n}, à débloquer, ${lv("item", k)}"><i class="kk lock">${kilo("open", "down", k)}</i><u>${icon("lock")}</u>${lv("item", k)}</button>`,
     )
     .join("")}</div></section>
   <section class="card" data-key="bdg"><div class="sh"><h2>Badges</h2><p>${got} sur ${s.badges.length}</p></div><div class="badges">${s.badges.map((b) => `<div class="${b.ok ? "ok2" : ""}"><i>${icon(b.ok ? "star" : "lock")}</i><b>${b.label}</b>${b.ok ? "" : `<small>${fmt(b.v, b.id[0] === "t" ? 1 : 0)} / ${b.goal}</small>`}</div>`).join("")}</div></section>
@@ -90,6 +96,44 @@ async function addFriend(t) {
   toast(`${d.name} ajouté au défi`);
   return true;
 }
+// Défis : poids au rythme sûr, tour de taille, régularité, protéines, zéro calorie liquide
+const cTitle = (c) =>
+  ({
+    kg: `−${fmt(c.goal, 1)} kg en ${c.weeks} semaines`,
+    taille: `−2 cm de tour de taille en ${c.weeks} semaines`,
+    seances: `${c.goal} séances en ${c.weeks} semaines`,
+    proteines: `${c.goal} jours de protéines en ${c.weeks} semaines`,
+    liquides: `${c.weeks} semaines sans calorie liquide`,
+  })[c.kind];
+const cVal = (c, st) =>
+  ({
+    kg: `De ${fmt(c.from, 1)} à ${fmt(c.target, 1)} kg, moyenne 7 jours${st.val ? ` : ${fmt(st.val, 1)} kg` : ""}`,
+    taille: `De ${fmt(c.from, 1)} à ${fmt(c.target, 1)} cm${st.val ? ` : ${fmt(st.val, 1)} cm` : ""}`,
+    seances: `${st.val} sur ${c.goal}`,
+    proteines: `${st.val} sur ${c.goal}`,
+    liquides: `${st.val} journées sur ${c.goal}, toutes à zéro`,
+  })[c.kind];
+function chals() {
+  const d = M.chalData(),
+    l = (S.rewards.chal || []).filter((c) => !c.claimed),
+    n = (S.rewards.chal || []).filter((c) => c.claimed).length,
+    rate = E.weeklyRate(M.weights(), M.today());
+  return `<section class="card" data-key="chal"><div class="sh"><div><h2>Mes défis</h2><p>${n ? `${n} réussi${n > 1 ? "s" : ""}. ` : ""}Une surprise à chaque défi réussi</p></div>${l.length < 3 ? rb("chalNew", "plus", "Nouveau défi", "", "tint") : ""}</div>${
+    l.length
+      ? l
+          .map((c) => {
+            const st = P.chalState(c, d);
+            return `<div class="chal ${st.won ? "won" : st.lost ? "lost" : ""}"><b>${cTitle(c)}</b><small>${cVal(c, st)}</small>${bar(st.k, 1, "p")}<div class="cf"><small>${st.won ? "Réussi" : st.lost ? "Raté, sans pénalité" : `Encore ${st.left} jour${st.left > 1 ? "s" : ""}`}</small>${st.won ? `<button class="pill hot" data-a="chalWin" data-id="${c.id}">Ouvrir ma surprise</button>` : st.lost ? `<button class="pill" data-a="chalDel" data-id="${c.id}">Retirer</button>` : rb("chalDel", "trash", "Abandonner ce défi", `data-id="${c.id}"`)}</div>${c.kind === "kg" && rate && rate.pct < -1 ? `<p class="hint bad">Tu perds plus de 1 % par semaine. Aller plus vite ne rapporte rien de plus, et le muscle est moins bien protégé.</p>` : ""}</div>`;
+          })
+          .join("")
+      : `<p class="hint">Par exemple, perdre ${d.avg ? fmt((d.avg * P.SAFE_PCT * 4) / 100, 1) : "2,8"} kg en 4 semaines, au rythme sûr de ${String(P.SAFE_PCT).replace(".", ",")} % du poids par semaine.</p>`
+  }</section>`;
+}
+const surpriseView = (r) =>
+  r.startsWith("skin:")
+    ? `<div class="sw" data-skin="${r.slice(5)}">${kilo("happy", "wave", S.rewards.item, "", r.slice(5))}</div>`
+    : kilo("happy", "wave", r.slice(5));
+const surpriseName = (r) => (r.startsWith("skin:") ? `${R.SKINS[r.slice(5)][0]} et son thème` : R.ITEMS[r.slice(5)]);
 const opened = (l) => {
   const g = R.GIFTS[l];
   return g[0] === "skin"
@@ -97,6 +141,42 @@ const opened = (l) => {
     : kilo("happy", "wave", g[1]);
 };
 export const actions = {
+  chalNew: () => {
+    const d = M.chalData(),
+      opt = Object.entries(P.CHAL).flatMap(([k, x]) => x.weeks.map((w) => ({ k, w, c: P.chalNew(k, w, d) })));
+    sheet(
+      "Nouveau défi",
+      `<p class="hint">Les cibles de poids suivent un rythme sûr : ${String(P.SAFE_PCT).replace(".", ",")} % du poids par semaine, jugé sur la moyenne 7 jours. Réussir plus vite ne rapporte rien de plus.</p>${opt.map(({ k, w, c }) => (c ? `<button class="row" data-a="chalAdd" data-k="${k}" data-w="${w}"><span><b>${cTitle(c)}</b><small>${P.CHAL[k].name}${c.target ? `, cible ${fmt(c.target, 1)} ${k === "kg" ? "kg" : "cm"}` : ""}</small></span>${icon("plus")}</button>` : `<div class="row off"><span><b>${P.CHAL[k].name}, ${w} semaines</b><small>${k === "kg" ? "Il faut 3 pesées sur les 7 derniers jours" : "Il faut un tour de taille mesuré depuis moins de 14 jours, dans Suivi"}</small></span></div>`)).join("")}`,
+      { tall: true },
+    );
+    return false;
+  },
+  chalAdd: async (x) => {
+    const c = P.chalNew(x.k, +x.w, M.chalData());
+    if (!c) return false;
+    S.rewards.chal = [...(S.rewards.chal || []).filter((q) => q.id !== c.id), c];
+    await saveKv("rewards");
+    closeSheet();
+    toast("Défi lancé");
+  },
+  chalDel: async (x) => {
+    S.rewards.chal = (S.rewards.chal || []).filter((q) => q.id !== x.id);
+    await saveKv("rewards");
+  },
+  chalWin: async (x) => {
+    const c = (S.rewards.chal || []).find((q) => q.id === x.id);
+    if (!c || !P.chalState(c, M.chalData()).won) return false;
+    const r = P.surprise(S.rewards.extra || []);
+    c.claimed = true;
+    c.reward = r;
+    if (r) S.rewards.extra = [...(S.rewards.extra || []), r];
+    await saveKv("rewards");
+    sheet(
+      "Défi réussi",
+      `<div class="unbox" data-key="open">${confetti()}${r ? surpriseView(r) : kilo("happy", "lift", S.rewards.item)}<p class="num">${r ? surpriseName(r) : "Défi réussi"}</p><p class="hint">${cTitle(c)}.</p>${r ? `<button class="btn main wide" data-a="${r.split(":")[0]}" data-v="${r.slice(r.indexOf(":") + 1)}" data-c="1">L'utiliser maintenant</button>` : ""}<button class="btn wide" data-a="closeSheet">${r ? "Plus tard" : "Super"}</button></div>`,
+    );
+    return false;
+  },
   defiMe: () => {
     const t = P.defiText(me(), wk(), M.score().week.sessions[0]);
     sheet(

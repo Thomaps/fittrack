@@ -62,3 +62,32 @@ test("programme sur mesure : jours, durée, articulations ménagées", () => {
   const h = P.makeProgram({ days: 4, minutes: 45, gear: ["halteres", "banc"] });
   assert.ok(h.every((d) => d.items.every((i) => ["halteres", "banc", "corps"].includes(EX[i.id].eq))));
 });
+
+test("défis : cible de poids au rythme sûr, réussite, échec, surprise", async () => {
+  const { chalNew, chalState, surprise, SURPRISES } = await import("../js/plus.js");
+  const d = { today: "2026-12-01", avg: 150, perWeek: 4, waist: null, waists: [], sessions: [], days: [], avgAt: () => 150 };
+  const c = chalNew("kg", 4, d);
+  assert.equal(c.goal, 3.6); // 150 × 0,6 % × 4
+  assert.equal(c.target, 146.4);
+  assert.equal(c.end, "2026-12-29");
+  assert.equal(chalNew("taille", 6, d), null);
+  assert.equal(chalNew("kg", 4, { ...d, avg: null }), null);
+  let st = chalState(c, { ...d, today: "2026-12-15", avgAt: () => 148.2 });
+  assert.ok(Math.abs(st.k - 0.5) < 1e-9);
+  assert.equal(st.won, false);
+  assert.equal(st.lost, false);
+  st = chalState(c, { ...d, today: "2026-12-20", avgAt: () => 146.3 });
+  assert.equal(st.won, true);
+  st = chalState(c, { ...d, today: "2027-01-02", avgAt: (x) => (x === "2026-12-29" ? 147 : 140) });
+  assert.equal(st.lost, true); // jugé à la date de fin, pas après
+  const s = chalNew("seances", 4, d);
+  assert.equal(s.goal, 16);
+  const liq = chalNew("liquides", 4, d);
+  const days = [
+    { date: "2026-12-02", log: true, liq: 0 },
+    { date: "2026-12-03", log: true, liq: 120 },
+  ];
+  assert.equal(chalState(liq, { ...d, today: "2026-12-04", days }).lost, true);
+  assert.equal(surprise([]), SURPRISES[0]);
+  assert.equal(surprise(SURPRISES), null);
+});

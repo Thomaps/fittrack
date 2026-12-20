@@ -278,3 +278,31 @@ export function claudeContext(weekly) {
   );
   return L.join("\n");
 }
+// Données des défis : moyenne 7 jours à une date, séances, journées, tours de taille
+export const chalData = () =>
+  once("cd" + today(), () => {
+    const w = weights(),
+      p0 = goals().protein,
+      avgAt = (date) => {
+        const a = E.avg7(w, date);
+        return a && a.n >= 3 ? a.kg : null;
+      };
+    const waists = list("measures")
+        .filter((m) => m.waist)
+        .sort((a, b) => (a.date < b.date ? -1 : 1))
+        .map((m) => ({ date: m.date, cm: m.waist })),
+      lw = waists[waists.length - 1];
+    return {
+      today: today(),
+      perWeek: S.settings.perWeek,
+      avg: avgAt(today()),
+      avgAt,
+      waist: lw && E.daysBetween(lw.date, today()) <= 14 ? lw.cm : null,
+      waists,
+      sessions: sessions().map((s) => s.date),
+      days: list("days").map((d) => {
+        const t = dayTotals(d);
+        return { date: d.date, log: isComplete(d), protein: t.p >= 0.9 * (d.pt || p0), liq: E.sumItems(hasDrink(d)).kcal };
+      }),
+    };
+  });

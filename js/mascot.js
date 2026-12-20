@@ -26,6 +26,13 @@ const ITEM = {
     '<g class="spec"><rect x="35" y="71" width="21" height="17" rx="6"/><rect x="64" y="71" width="21" height="17" rx="6"/><path d="M56 78h8M35 77l-12-3M85 77l12-3"/></g>',
   medaille:
     '<path class="rib" d="M44 108l12 14M76 108l-12 14"/><circle class="med" cx="60" cy="121" r="9"/><path class="star" d="M60 115.500l1.700 3.500 3.800.5-2.800 2.700.7 3.800-3.400-1.800-3.400 1.800.7-3.800-2.800-2.700 3.800-.5z"/>',
+  casquette:
+    '<path class="cap" d="M30 60c2-22 58-22 60 0z"/><path class="cap2" d="M86 57c10 0 20 3 24 8-8 1-16-1-24-3z"/><circle class="cap2" cx="60" cy="41" r="3"/>',
+  serviette: '<path class="tw" d="M26 96q34 18 68 0l2 9q-36 18-72 0z"/><path class="tw" d="M78 104l4 22 10-2-4-24z"/>',
+  ceinture:
+    '<rect class="belt" x="22" y="104" width="76" height="11" rx="5"/><rect class="buckle" x="49" y="100" width="22" height="19" rx="5"/><circle class="belt" cx="60" cy="109.500" r="4"/>',
+  laurier:
+    '<g class="lau"><path d="M38 62q-12-14-2-30M82 62q12-14 2-30"/><ellipse cx="33" cy="52" rx="5" ry="2.600" transform="rotate(-60 33 52)"/><ellipse cx="33" cy="40" rx="5" ry="2.600" transform="rotate(-30 33 40)"/><ellipse cx="87" cy="52" rx="5" ry="2.600" transform="rotate(60 87 52)"/><ellipse cx="87" cy="40" rx="5" ry="2.600" transform="rotate(30 87 40)"/></g>',
   couronne: '<path class="crown" d="M38 52l-4-26 14 11 12-17 12 17 14-11-4 26z"/>',
   cape: "",
 };

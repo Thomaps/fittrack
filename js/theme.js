@@ -1,7 +1,7 @@
 try {
   var d = document.documentElement,
     t = localStorage.getItem("ft-theme"),
-    h = location.hash.match(/theme=(emeraude|cobalt|corail|rose|prune|nuit|ambre)/),
+    h = location.hash.match(/theme=(emeraude|cobalt|corail|rose|prune|nuit|ambre|aurore)/),
     k = h ? h[1] : localStorage.getItem("ft-skin") || "emeraude";
   if (t === "light" || t === "dark" || t === "black") d.dataset.theme = t === "black" ? "dark" : t;
   if (t === "black") d.setAttribute("data-black", "");

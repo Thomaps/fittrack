@@ -278,7 +278,8 @@ export function tick() {
   clearTimeout(loop);
   wake();
   if (!a) {
-    box.classList.remove("on"); document.documentElement.classList.remove("resting");
+    box.classList.remove("on");
+    document.documentElement.classList.remove("resting");
     return;
   }
   if (r && r.end - Date.now() < -60000) {
@@ -288,7 +289,8 @@ export function tick() {
   }
   if (r) {
     const l = r.end - Date.now();
-    box.classList.add("on"); document.documentElement.classList.add("resting");
+    box.classList.add("on");
+    document.documentElement.classList.add("resting");
     box.classList.toggle("over", l <= 0);
     txt($("#restT"), l > 0 ? clock(l + 999) : "Repos terminé");
     $("#restB").style.transform = `scaleX(${Math.max(0, Math.min(1, l / (r.total * 1000))).toFixed(3)})`; // un pas par seconde : pas d'animation continue, la batterie est épargnée
@@ -297,7 +299,10 @@ export function tick() {
       saveKv("active");
       if (l > -3000) beep();
     }
-  } else { box.classList.remove("on"); document.documentElement.classList.remove("resting"); }
+  } else {
+    box.classList.remove("on");
+    document.documentElement.classList.remove("resting");
+  }
   txt($("#elapsed"), clock(Date.now() - a.start));
   if (!document.hidden) loop = setTimeout(tick, r ? Math.min(1000, ((((r.end - Date.now()) % 1000) + 1000) % 1000) + 5) : 1000);
 }
