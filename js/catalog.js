@@ -106,10 +106,10 @@ export const EX = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 const it = (id, sets, min, max, rest) => ({ id, sets, min: min || EX[id].min, max: max || EX[id].max, rest: rest || EX[id].rest });
 export const newItem = (id) => it(id, 3);
 export const DEFAULT_PROGRAM = [
-  { id: "ua", name: "Upper A", items: [it("chest-press", 4), it("tirage-vertical", 4), it("dev-epaules-machine", 3), it("rowing-machine", 3), it("elev-poulie", 3), it("triceps-corde", 3), it("curl-poulie", 3)], cardio: { kind: "velo", min: 20 } },
-  { id: "la", name: "Lower A", items: [it("presse", 4), it("leg-curl-assis", 4), it("hip-thrust-machine", 3), it("leg-extension", 3), it("mollets-assis", 4), it("pallof", 3)], cardio: { kind: "velo", min: 20 } },
-  { id: "ub", name: "Upper B", items: [it("rowing-appui", 4), it("dev-incline-halteres", 4), it("tirage-neutre", 3), it("pec-deck", 3), it("oiseau-machine", 3), it("curl-marteau", 3), it("triceps-nuque", 3)], cardio: { kind: "elliptique", min: 25 } },
-  { id: "lb", name: "Lower B", items: [it("rdl-halteres", 3), it("presse-pieds-hauts", 4), it("leg-curl-allonge", 3), it("adducteurs", 3), it("abducteurs", 3), it("mollets-presse", 4), it("crunch-poulie", 3)], cardio: { kind: "velo", min: 20 } },
-  { id: "hy", name: "Jour 5 libre", items: [it("dev-incline-machine", 3), it("rowing-poulie", 3), it("presse", 3, 12, 15), it("elev-machine", 3), it("pallof", 3)], cardio: { kind: "elliptique", min: 30 } },
+  { id: "ua", name: "Haut du corps A", items: [it("chest-press", 4), it("tirage-vertical", 4), it("dev-epaules-machine", 3), it("rowing-machine", 3), it("elev-poulie", 3), it("triceps-corde", 3), it("curl-poulie", 3)], cardio: { kind: "velo", min: 20 } },
+  { id: "la", name: "Bas du corps A", items: [it("presse", 4), it("leg-curl-assis", 4), it("hip-thrust-machine", 3), it("leg-extension", 3), it("mollets-assis", 4), it("pallof", 3)], cardio: { kind: "velo", min: 20 } },
+  { id: "ub", name: "Haut du corps B", items: [it("rowing-appui", 4), it("dev-incline-halteres", 4), it("tirage-neutre", 3), it("pec-deck", 3), it("oiseau-machine", 3), it("curl-marteau", 3), it("triceps-nuque", 3)], cardio: { kind: "elliptique", min: 25 } },
+  { id: "lb", name: "Bas du corps B", items: [it("rdl-halteres", 3), it("presse-pieds-hauts", 4), it("leg-curl-allonge", 3), it("adducteurs", 3), it("abducteurs", 3), it("mollets-presse", 4), it("crunch-poulie", 3)], cardio: { kind: "velo", min: 20 } },
+  { id: "hy", name: "Séance libre", items: [it("dev-incline-machine", 3), it("rowing-poulie", 3), it("presse", 3, 12, 15), it("elev-machine", 3), it("pallof", 3)], cardio: { kind: "elliptique", min: 30 } },
 ];
 export const CARDIO = { velo: "Vélo", elliptique: "Elliptique", marche: "Marche" };

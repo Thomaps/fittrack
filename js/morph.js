@@ -2,7 +2,7 @@
 const same = (a, b) => a.nodeType === b.nodeType && a.nodeName === b.nodeName && (a.nodeType !== 1 || a.getAttribute("data-key") === b.getAttribute("data-key"));
 function attrs(a, b) {
   for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) { a.setAttribute(name, value); if (name === "value" && "value" in a && a.value !== value) a.value = value; if (name === "checked") a.checked = true; if (name === "selected") a.selected = true; }
-  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) { a.removeAttribute(name); if (name === "value" && "value" in a) a.value = ""; if (name === "checked") a.checked = false; }
+  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !(name === "open" && a.nodeName === "DETAILS")) { a.removeAttribute(name); if (name === "value" && "value" in a) a.value = ""; if (name === "checked") a.checked = false; }
 }
 function node(a, b) {
   if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }

@@ -7,11 +7,12 @@ const fld = (id, l, v, ph = "", i = "") => `<div><label for="${id}">${l}</label>
 
 // ---------- Salle ----------
 let D = null, isNew = false; // salle en cours d'édition
-const gymForm = () => `<div class="pick">${BRANDS.map((b) => `<button type="button" class="pill" data-a="gBrand" data-v="${b.id}" aria-pressed="${D.brand === b.id}">${esc(b.name)}</button>`).join("")}</div>
-  <label for="gn">Nom</label><input id="gn" data-i="gName" autocomplete="off" maxlength="30" value="${esc(D.name)}">
+const gearForm = () => `<label for="gn">Nom</label><input id="gn" data-i="gName" autocomplete="off" maxlength="30" value="${esc(D.name)}">
   <p class="hint">Chaque club est différent : touche ce qui manque ou ce qui existe dans le tien. Le programme s'adapte.</p>
   <div class="pick">${Object.entries(GEAR).map(([g, o]) => `<h3>${g}</h3>${Object.entries(o).map(([k, l]) => `<button type="button" class="pill" data-a="gGear" data-v="${k}" aria-pressed="${D.gear.includes(k)}">${l}</button>`).join("")}`).join("")}</div>
-  ${D.gear.includes("halteres") ? `<h3>Haltères disponibles (kg)</h3><div class="grid3">${fld("gmin", "Du plus léger", D.db.min, "", 'data-i="gDb" data-k="min"')}${fld("gstep", "De combien en", D.db.step, "", 'data-i="gDb" data-k="step"')}${fld("gmax", "Au plus lourd", D.db.max, "", 'data-i="gDb" data-k="max"')}</div><p class="hint" id="dbp">${dbTxt()}</p>` : ""}
+  ${D.gear.includes("halteres") ? `<h3>Haltères disponibles (kg)</h3><div class="grid3">${fld("gmin", "Du plus léger", D.db.min, "", 'data-i="gDb" data-k="min"')}${fld("gstep", "De combien en", D.db.step, "", 'data-i="gDb" data-k="step"')}${fld("gmax", "Au plus lourd", D.db.max, "", 'data-i="gDb" data-k="max"')}</div><p class="hint" id="dbp">${dbTxt()}</p>` : ""}`;
+const gymForm = () => `<div class="pick">${BRANDS.map((b) => `<button type="button" class="pill" data-a="gBrand" data-v="${b.id}" aria-pressed="${D.brand === b.id}">${esc(b.name)}</button>`).join("")}</div>
+  ${S.settings.setup ? `<h3>Combien de séances par semaine ?</h3><div class="seg">${[2, 3, 4, 5].map((n) => `<button type="button" data-a="gWeek" data-v="${n}" aria-pressed="${S.settings.perWeek === n}">${n}</button>`).join("")}</div><details><summary>Préciser le matériel${icon("down")}</summary>${gearForm()}</details>` : gearForm()}
   <button type="button" class="btn main wide" data-a="gSave">${S.settings.setup ? "Continuer" : "Enregistrer"}</button>`;
 const dbTxt = () => "Proposés : " + E.loadsPreview(D.db, 6).map((v) => fmt(v, 2)).join(", ") + "… jusqu'à " + fmt(D.db.max, 1) + " kg.";
 const drawGym = () => { if (S.settings.setup) return; sheet(isNew ? "Nouvelle salle" : "Ma salle", gymForm(), { tall: true }); return false; };
@@ -50,7 +51,7 @@ function bodyForm() {
   <section class="card"><h2>Mesure d'appareil</h2><p class="hint">Scanner DEXA ou balance professionnelle. Elle remplace les autres estimations.</p>${b.device ? resu(b.device, "device", `${fmt(b.device.pct, 1)} % de masse grasse`) : ""}<form data-f="device"><label for="dp">Masse grasse (%)</label><input id="dp" inputmode="decimal" autocomplete="off" value="${b.device ? dec(b.device.pct) : ""}"><button class="btn wide">Enregistrer</button></form></section>`;
 }
 const drawBody = () => { if (S.settings.setup) return; sheet("Morphologie", `<p class="hint">${bodyLine()}</p>${bodyForm()}`, { side: true }); return false; };
-const setBody = async (k, v) => { const b = { ...(S.profile.body || {}) }; if (v) b[k] = { ...v, kg: E.round(M.currentKg(), 1), date: M.today() }; else delete b[k]; S.profile.body = b; await saveKv("profile"); return drawBody(); };
+const setBody = async (k, v) => { const b = { ...(S.profile.body || {}) }; if (v) b[k] = { ...v, kg: E.round(M.currentKg(), 1), date: M.today() }; else delete b[k]; S.profile.body = b; await saveKv("profile"); if (S.settings.setup) B = null; return drawBody(); };
 export function parseBody(t) {
   const s = String(t || ""), a = s.indexOf("{"), z = s.lastIndexOf("}"); let o = null; try { o = JSON.parse(s.slice(a, z + 1)); } catch { /* géré dessous */ }
   if (!o || !o.fittrack_corps) throw new Error("Aucun résultat trouvé. Copie-le depuis la page Scan morphologie."); let lo = Number(o.mg_min), hi = Number(o.mg_max);
@@ -59,15 +60,22 @@ export function parseBody(t) {
 }
 const paste = async (t) => { try { const v = parseBody(t), r = await setBody("photo", v); toast("Estimation ajoutée"); return r; } catch (e) { toast(e.message); return false; } };
 
+let B = null;
 export function step() {
-  if (S.settings.setup === "gym") { if (!D) { D = newGym("basic-fit"); isNew = true; } return `<div class="hello"><p class="stepn">Étape 2 sur 3</p><h1>Ta salle</h1><p>Le programme et les charges s'adaptent au matériel que tu as vraiment.</p><section class="card">${gymForm()}</section></div>`; }
-  return `<div class="hello"><p class="stepn">Étape 3 sur 3</p><h1>Ta morphologie</h1><p>Facultatif. Plus ta masse maigre est bien estimée, plus l'objectif de protéines et de calories est juste dès le départ.</p>${bodyForm()}<section class="card"><h2>Ton objectif de départ</h2><p class="hint">${bodyLine()} ${fmt(M.goals().kcal)} kcal et ${fmt(M.goals().protein)} g de protéines par jour. Après 3 semaines, ta dépense mesurée corrige ces calories.</p><button class="btn main wide" data-a="setupEnd">${Object.keys(S.profile.body || {}).length ? "Terminer" : "Terminer sans affiner"}</button></section></div>`;
+  if (S.settings.setup === "gym") { if (!D) { D = newGym("basic-fit"); isNew = true; } return `<div class="hello"><p class="stepn">Étape 2 sur 3</p><h1>Ta salle</h1><p>Ton programme s'adapte au matériel disponible.</p><section class="card">${gymForm()}</section></div>`; }
+  const b = S.profile.body || {}, g = M.goals(), has = Object.keys(b).length > 0, f = S.profile.sex === "F";
+  const form = B === "photo" ? `<section class="card" data-key="bp"><h2>Ta photo</h2><ol class="steps"><li>Prends-la dans Claude, en tenue de sport près du corps. Elle part chez Claude pour l'analyse.<a class="btn wide" href="${BODY_URL}" target="_blank" rel="noopener">${icon("photo")}Ouvrir Scan morphologie</a></li><li>Touche Copier pour FitTrack, puis reviens ici.<button type="button" class="btn main wide" data-a="bPaste">Coller le résultat</button></li></ol><details><summary>Le bouton Coller ne marche pas${icon("down")}</summary><textarea id="btxt" rows="3" aria-label="Résultat à coller"></textarea><button type="button" class="btn wide" data-a="bPasteTxt">Lire ce texte</button></details></section>`
+    : B === "tape" ? `<section class="card" data-key="bt"><h2>Tes mesures</h2><p class="hint">${f ? "Taille au plus étroit, hanches au plus large" : "Taille au niveau du nombril"}, cou juste sous la pomme d'Adam, sans serrer.</p><form data-f="tape"><div class="grid3">${fld("tn", "Cou (cm)", (b.tape || {}).neck)}${fld("tw", "Taille (cm)", (b.tape || {}).waist)}${f ? fld("th", "Hanches (cm)", (b.tape || {}).hip) : ""}</div><button class="btn main wide">Calculer</button></form></section>` : "";
+  return `<div class="hello"><p class="stepn">Étape 3 sur 3</p><h1>Ta morphologie</h1><p>Facultatif, pour affiner tes objectifs. Tu pourras le faire plus tard.</p>
+  <div class="choice"><button class="card" data-a="bPick" data-v="photo" aria-pressed="${B === "photo"}">${icon("photo")}<b>Une photo</b><small>${b.photo ? `${fmt(b.photo.lo)} à ${fmt(b.photo.hi)} % de masse grasse` : "Estimation à l'œil, avec Claude"}</small></button><button class="card" data-a="bPick" data-v="tape" aria-pressed="${B === "tape"}">${icon("scale")}<b>Un mètre ruban</b><small>${b.tape ? `${fmt(b.tape.pct, 1)} % de masse grasse` : "Plus précis, 1 minute"}</small></button></div>${form}
+  <section class="card" data-key="obj"><p class="lead">Ton objectif par jour</p><p class="num">${fmt(g.kcal)}<small> kcal</small></p><p class="num2">${fmt(g.protein)} g de protéines</p><p class="hint">L'app l'ajuste à ta dépense réelle après environ 3 semaines.</p><button class="btn main wide" data-a="setupEnd">${has ? "C'est parti" : "Passer et commencer"}</button></section></div>`;
 }
 export const actions = {
   gyms: () => { listGyms(); return false; }, gNew: () => { D = newGym("autre"); isNew = true; return drawGym(); }, gEdit: (x) => { D = structuredClone(S.gyms.find((g) => g.id === x.id)); isNew = false; return drawGym(); },
   gUse: async (x) => { if (x.id === S.settings.gym) { closeSheet(); return; } S.settings.gym = x.id; await saveKv("settings"); if (!(await apply(true))) { closeSheet(); toast("Salle active : " + M.gym().name); } },
   gAskDel: (x) => { const g = S.gyms.find((q) => q.id === x.id); confirmSheet(`Supprimer ${g.name} ?`, "Ses réglages de machines seront effacés. Tes séances restent.", "Supprimer", "gDel", `data-id="${g.id}"`); return false; }, gDel: async (x) => { S.gyms = S.gyms.filter((g) => g.id !== x.id); await saveKv("gyms"); listGyms(); },
   gBrand: (x) => { const b = BRANDS.find((q) => q.id === x.v), old = BRANDS.find((q) => q.id === D.brand); if (!D.name.trim() || D.name === "Ma salle" || D.name === old.name) D.name = b.name; D.brand = b.id; D.gear = [...b.gear]; return drawGym(); },
+  gWeek: async (x) => { S.settings.perWeek = +x.v; await saveKv("settings"); }, bPick: (x) => { B = B === x.v ? null : x.v; },
   gGear: (x) => { D.gear = D.gear.includes(x.v) ? D.gear.filter((g) => g !== x.v) : [...D.gear, x.v]; return drawGym(); }, gSave: () => { if (!(D.db.step > 0 && D.db.min > 0 && D.db.max >= D.db.min)) { toast("Vérifie les haltères disponibles"); return false; } return saveGym(); },
   machine: (x) => { machine(x.id); return false; },
   body: () => drawBody(), bDel: (x) => setBody(x.k, null), bPaste: async () => { let t; try { t = await navigator.clipboard.readText(); } catch { toast("Collage refusé. Utilise le champ plus bas."); return false; } return paste(t); }, bPasteTxt: () => paste($("#btxt").value),

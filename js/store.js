@@ -4,7 +4,7 @@ import { DEFAULT_PROGRAM, newGym } from "./catalog.js";
 const LISTS = { weights: "date", measures: "date", days: "date", sessions: "id", foods: "id", favs: "id" };
 export const DEFAULTS = {
   theme: "auto", deficitPct: 20, proteinPerFfm: 2.2, carbRest: 120, carbTrain: 170, auto: true, formula: "epley",
-  water: 2000, coffeeMax: 2, coffeeHour: 16, windowOn: false, windowFrom: 12, windowTo: 20, extras: false, sound: true, awake: true, perWeek: 4, lastExport: null, gym: null, setup: null,
+  water: 2000, coffeeMax: 2, coffeeHour: 16, windowOn: false, windowFrom: 12, windowTo: 20, extras: false, sound: true, awake: true, perWeek: 4, lastExport: null, gym: null, setup: null, full: false, guideOff: false,
 };
 export const S = { profile: null, settings: { ...DEFAULTS }, program: null, gyms: [], access: null, active: null, weights: {}, measures: {}, days: {}, sessions: {}, foods: {}, favs: {} };
 export let volatile = false; // vrai si le navigateur refuse le stockage
