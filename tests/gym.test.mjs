@@ -32,3 +32,10 @@ test("retour à la salle complète : programme d'origine", () => {
   const home = BRANDS.find((x) => x.id === "maison").gear, once = adaptProgram(DEFAULT_PROGRAM, home).program; assert.equal(adaptProgram(once, home).changes.filter((c) => c.to).length, 0);
 });
 test("substitution : même mouvement d'abord", () => { assert.equal(EX[substitute("presse", ["halteres"])].m, "squat"); assert.equal(substitute("leg-curl-assis", ALL_GEAR), "leg-curl-allonge"); });
+import { existsSync, readdirSync } from "node:fs"; import { PIC, VID, howTo, videoUrl } from "../js/guide.js";
+test("guide : chaque exercice a ses consignes, un schéma présent et un lien", () => {
+  const used = new Set(); for (const e of EXERCISES) { assert.equal(howTo(e.id).length, 3, e.id); assert.ok(PIC[e.id], "schéma " + e.id); for (const k of [1, 2]) { const f = `img/ex/${PIC[e.id][0]}-${k}.webp`; used.add(f); assert.ok(existsSync(f), f); } assert.ok(videoUrl(e.id).startsWith("https://www.youtube.com/")); }
+  for (const id of [...Object.keys(PIC), ...Object.keys(VID)]) assert.ok(EX[id], id); for (const v of Object.values(VID)) assert.match(v, /^[\w-]{11}$/);
+  const orphan = readdirSync("img/ex").filter((f) => f.endsWith(".webp") && !used.has("img/ex/" + f)); assert.deepEqual(orphan, []);
+  const no = DEFAULT_PROGRAM.flatMap((d) => d.items.map((i) => i.id)).filter((id) => !VID[id]); assert.deepEqual([...new Set(no)].sort(), ["abducteurs", "adducteurs", "pallof"]);
+});

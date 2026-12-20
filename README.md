@@ -12,3 +12,5 @@ Web app personnelle : séances de musculation, repas et poids, utilisable hors l
 Essai en local : `npm start`, puis http://localhost:8080
 
 Sources : Anses Ciqual 2025, Open Food Facts (ODbL), Compendium of Physical Activities 2024, zxing-wasm (MIT).
+
+Schémas (`img/ex/ek*.webp`) : adaptés de [Everkinetic](https://github.com/everkinetic/data), CC BY-SA 4.0, convertis en niveaux de gris et recadrés, diffusés sous la même licence. Voir `outils/schemas.py`.
