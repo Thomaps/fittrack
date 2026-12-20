@@ -340,10 +340,22 @@ Store.onSaveError((e) =>
   if (Store.volatile) toast("Navigation privée : rien ne sera conservé");
 
   if ("serviceWorker" in navigator) {
-    const had = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    let had = !!navigator.serviceWorker.controller;
+    // Une app rouverte depuis l'arrière-plan ne recharge pas la page : on vérifie au retour, au plus une fois toutes les 30 min
+    let seen = Date.now();
+    navigator.serviceWorker
+      .register("sw.js", { updateViaCache: "none" })
+      .then((reg) =>
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState !== "visible" || Date.now() - seen < 18e5) return;
+          seen = Date.now();
+          reg.update().catch(() => {});
+        }),
+      )
+      .catch(() => {});
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (had) toast("Nouvelle version prête", { a: "reload", label: "Recharger" });
+      had = true;
     });
   }
 })();

@@ -77,7 +77,7 @@ export function open() {
       ) +
       g1(
         "Mes données",
-        `<p class="hint">Tout reste sur ce téléphone. Si tu supprimes l'app, les données partent avec. ${s.lastExport ? "Dernière sauvegarde : " + dateFr(s.lastExport, { day: "numeric", month: "long" }) + "." : "Aucune sauvegarde pour l'instant."}</p><button class="btn main wide" data-a="export">Sauvegarder mes données</button><button class="btn wide" data-a="importPick">Restaurer une sauvegarde</button><button class="btn wide" data-a="snaps">Copies automatiques</button><button class="btn wide quiet" data-a="askWipe">Tout effacer</button>`,
+        `<p class="hint">Tout reste sur ce téléphone. Si tu supprimes l'app, les données partent avec. ${s.lastExport ? "Dernière sauvegarde : " + dateFr(s.lastExport, { day: "numeric", month: "long" }) + "." : "Aucune sauvegarde pour l'instant."}</p><button class="btn main wide" data-a="export">Sauvegarder mes données</button><button class="btn wide" data-a="importPick">Restaurer une sauvegarde</button><button class="btn wide" data-a="snaps">Copies automatiques</button><button class="btn wide" data-a="checkUpdate">Rechercher une mise à jour</button><button class="btn wide quiet" data-a="askWipe">Tout effacer</button>`,
       ) +
       `<details class="adv"><summary>Réglages avancés${icon("down")}</summary>${
         g1(
@@ -162,6 +162,23 @@ export async function readImport(file) {
   }
 }
 export const actions = {
+  checkUpdate: async () => {
+    const r = "serviceWorker" in navigator && (await navigator.serviceWorker.getRegistration());
+    if (!r) return (toast("Mises à jour indisponibles dans ce navigateur"), false);
+    toast("Recherche en cours…");
+    try {
+      await r.update();
+    } catch {
+      return (toast("Pas de connexion : réessaie plus tard"), false);
+    }
+    const w = r.installing || r.waiting;
+    if (!w) return (toast("L'app est à jour"), false);
+    toast("Téléchargement de la nouvelle version…");
+    w.addEventListener("statechange", () => {
+      if (w.state === "redundant") toast("Version pas encore prête sur le serveur : réessaie dans 5 minutes");
+    });
+    return false;
+  },
   settings: () => {
     open();
     return false;
