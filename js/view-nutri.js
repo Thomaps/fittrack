@@ -2,7 +2,7 @@
 import * as E from "./engine.js";
 import { S, list, del } from "./store.js";
 import * as M from "./model.js";
-import { nextSlot, V, reviewBody, shortcutUrl, SCANNER_URL } from "./view-day.js";
+import { nextSlot, V, reviewBody, shortcutUrl, SCANNER_URL, shotBtn } from "./view-day.js";
 import { emo } from "./fun.js";
 import { esc, fmt, icon, info, field, rb, bar, dateFr, toast, copy } from "./ui.js";
 // Photo du repas : tout se passe ici, de la prise de vue à l'ajout
@@ -14,11 +14,16 @@ function snap(next) {
     ks = [...["r1", "r2", "r3", "r4", "r5"].slice(0, st.meals), "ex"];
   if (!st.photoAI)
     return `<section class="card snap" data-key="snap"><button class="btn main wide" data-a="add" data-today="1" data-k="${k}">🔎 Ajouter un aliment</button></section>`;
-  const sc = st.photoVia === "raccourci";
-  return `<section class="card snap" data-key="snap"><div class="sh"><div><h2>📸 Photo du repas</h2><p>${sc ? "Analyse par Apple Intelligence" : "Analyse par Claude, sur ton abonnement"}</p></div></div><div class="seg">${ks.map((q) => `<button data-a="nPick" data-k="${q}" aria-pressed="${q === k}">${st.meals > 3 ? NAMES[q].replace("Repas ", "R") : NAMES[q]}</button>`).join("")}</div>${
+  const sc = st.photoVia === "raccourci",
+    srv = st.photoVia === "serveur";
+  return `<section class="card snap" data-key="snap"><div class="sh"><div><h2>📸 Photo du repas</h2><p>${srv ? "Analyse par ton serveur FitTrack" : sc ? "Analyse par Apple Intelligence" : "Analyse par Claude, sur ton abonnement"}</p></div></div><div class="seg">${ks.map((q) => `<button data-a="nPick" data-k="${q}" aria-pressed="${q === k}">${st.meals > 3 ? NAMES[q].replace("Repas ", "R") : NAMES[q]}</button>`).join("")}</div>${
     V.pending && V.inline
       ? `${reviewBody()}<button class="btn wide" data-a="nRevOff">Annuler</button>`
-      : `<div class="two"><a class="btn main" href="${sc ? shortcutUrl() : SCANNER_URL}" ${sc ? "" : 'target="_blank" rel="noopener"'}>📸 Prendre la photo</a><button class="btn soft" data-a="pasteAi" data-inline="1" data-k="${k}">📋 Coller</button></div>${V.perr ? `<p class="hint bad">${esc(V.perr)}</p>` : ""}<p class="hint">${sc ? "Le raccourci prend la photo, l'analyse et copie le résultat. Reviens ici et touche Coller." : "La page Claude prend la photo et l'analyse. Touche Copier pour FitTrack, reviens ici et touche Coller."} La photo n'est gardée nulle part : seul le résultat écrit reste.</p><details><summary>Le bouton Coller ne marche pas</summary><textarea id="ptxt" rows="4" aria-label="Résultat à coller" placeholder="Colle le résultat ici"></textarea><button class="btn wide" data-a="pasteTxt" data-inline="1">Lire ce texte</button></details>`
+      : V.busy && V.inline
+        ? `<div class="busy"><i class="spin"></i><p>Analyse de ta photo…</p><p class="hint">Quelques secondes. La photo n'est gardée nulle part.</p></div>`
+        : srv
+          ? `${shotBtn(k, "main wide", "📸 Prendre la photo", true)}${V.perr ? `<p class="hint bad">${esc(V.perr)}</p>` : ""}<p class="hint">La photo est réduite sur ton téléphone, part chiffrée vers ton serveur, est analysée puis oubliée. Tu vérifies les quantités avant d'ajouter.</p>`
+          : `<div class="two"><a class="btn main" href="${sc ? shortcutUrl() : SCANNER_URL}" ${sc ? "" : 'target="_blank" rel="noopener"'}>📸 Prendre la photo</a><button class="btn soft" data-a="pasteAi" data-inline="1" data-k="${k}">📋 Coller</button></div>${V.perr ? `<p class="hint bad">${esc(V.perr)}</p>` : ""}<p class="hint">${sc ? "Le raccourci prend la photo, l'analyse et copie le résultat. Reviens ici et touche Coller." : "La page Claude prend la photo et l'analyse. Touche Copier pour FitTrack, reviens ici et touche Coller."} La photo n'est gardée nulle part : seul le résultat écrit reste.</p><details><summary>Le bouton Coller ne marche pas</summary><textarea id="ptxt" rows="4" aria-label="Résultat à coller" placeholder="Colle le résultat ici"></textarea><button class="btn wide" data-a="pasteTxt" data-inline="1">Lire ce texte</button></details>`
   }<button class="btn wide" data-a="add" data-today="1" data-k="${k}">🔎 Chercher un aliment à la place</button></section>`;
 }
 const D = 7,

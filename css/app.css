@@ -3382,3 +3382,44 @@ details[open] > summary .ic {
     transform: scale(0.92);
   }
 }
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.shot {
+  position: relative;
+  cursor: pointer;
+}
+.busy {
+  padding: 18px 0 6px;
+  text-align: center;
+}
+.busy p {
+  margin: 10px 0 0;
+  font-weight: 650;
+}
+.busy .hint {
+  font-weight: 400;
+  margin-top: 4px;
+}
+.spin {
+  display: inline-block;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3.5px solid var(--sf2);
+  border-top-color: var(--pri);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+html.atop {
+  background: var(--field);
+}

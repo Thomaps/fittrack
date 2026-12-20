@@ -6,9 +6,10 @@ import * as scan from "./scan.js";
 import * as P from "./plus.js";
 import { kilo } from "./mascot.js";
 import * as Fun from "./fun.js";
+import * as Snap from "./snap.js";
 import { levelBar } from "./view-goals.js";
 import { $, esc, fmt, icon, info, field, rb, ring, bar, sheet, closeSheet, toast, dateFr, cap, uid, signed } from "./ui.js";
-export const V = { fill: [], date: E.dayKey(), slot: "r1", pick: null, pending: null, undo: null, inline: false, perr: "" };
+export const V = { fill: [], date: E.dayKey(), slot: "r1", pick: null, pending: null, undo: null, inline: false, perr: "", busy: false };
 const SLOT = { r1: "Repas 1", r2: "Repas 2", r3: "Repas 3", r4: "Repas 4", r5: "Repas 5", ex: "Extras" },
   at = (d, k) => d.meals[k] || [];
 // Repas affichés : ceux prévus dans les réglages, plus ceux déjà remplis ce jour-là
@@ -147,7 +148,7 @@ function slot(k, d) {
     y = at(day(E.addDays(V.date, -1)), k);
   return `<section class="card meal" data-key="${k}"><div class="sh"><div><h2><span class="se">${Fun.SLOT_EMO[k]}</span>${SLOT[k]}</h2><p>${it.length ? `${fmt(t.kcal)} kcal, ${fmt(t.p)} g de protéines` : ex ? "Facultatif" : S.settings.full ? "Rien pour l'instant" : first ? "Cherche, scanne ou photographie" : "Rien pour l'instant"}</p></div>${it.length ? rb("slotMenu", "more", `Options, ${SLOT[k]}`, `data-k="${k}"`) : ""}${it.length || S.settings.full || !first ? rb("add", "plus", `Ajouter un aliment, ${SLOT[k]}`, `data-k="${k}"`, "tint") : ""}</div>
    ${it.map((i, n) => `<button class="row" data-a="editItem" data-k="${k}" data-n="${n}"><i class="fe">${Fun.emo(i.name)}</i><span><b>${esc(i.name)}</b><small>${i.g ? fmt(i.g) + " g, " : ""}${fmt(i.p, 1)} g prot.${i.est ? ` Estimé : ${fmt(i.lo)} à ${fmt(i.hi)} kcal` : ""}</small></span><span class="val">${fmt(i.kcal)}<small> kcal</small></span></button>`).join("")}
-   ${!it.length && !ex && (favs.length || y.length) ? `<div class="chips">${y.length ? `<button class="pill" data-a="yesterday" data-k="${k}">Comme hier</button>` : ""}${favs.map((f) => `<button class="pill" data-a="useFav" data-k="${k}" data-id="${esc(f.id)}">${Fun.emo(f.name)} ${esc(f.name)}</button>`).join("")}</div>` : ""}${!it.length && !S.settings.full && first ? `<div class="two"><button class="btn soft" data-a="add" data-k="${k}">${icon("plus")}Ajouter</button>${S.settings.photoAI ? `<button class="btn soft" data-a="photo" data-k="${k}">📸 Photo</button>` : ""}</div>` : ""}</section>`;
+   ${!it.length && !ex && (favs.length || y.length) ? `<div class="chips">${y.length ? `<button class="pill" data-a="yesterday" data-k="${k}">Comme hier</button>` : ""}${favs.map((f) => `<button class="pill" data-a="useFav" data-k="${k}" data-id="${esc(f.id)}">${Fun.emo(f.name)} ${esc(f.name)}</button>`).join("")}</div>` : ""}${!it.length && !S.settings.full && first ? `<div class="two"><button class="btn soft" data-a="add" data-k="${k}">${icon("plus")}Ajouter</button>${S.settings.photoAI ? shotBtn(k, "soft", "📸 Photo") : ""}</div>` : ""}</section>`;
 }
 // Compléter les protéines : aliments déjà mangés, puis classiques riches en protéines de la base Ciqual
 const CLASSIQUES = [
@@ -376,6 +377,11 @@ const paste = (t) => {
   }
 };
 // Raccourci iPhone : photo prise et analysée par Apple Intelligence, le résultat revient par le presse-papiers
+// Bouton photo : avec le serveur FitTrack, l'appareil photo s'ouvre dans l'app ; sinon la feuille d'explication
+export const shotBtn = (k, cls, label, inline = false) =>
+  S.settings.photoVia === "serveur"
+    ? `<label class="btn ${cls} shot">${label}<input class="vh" type="file" accept="image/*" capture="environment" data-i="snapFile" data-k="${k}" ${inline ? 'data-inline="1"' : ""} aria-label="Prendre en photo le repas"></label>`
+    : `<button class="btn ${cls}" data-a="photo" data-k="${k}">${label}</button>`;
 export const SHORTCUT = "FitTrack Repas";
 export const PROMPT_REPAS = `Tu es nutritionniste. Analyse la photo de ce repas. Identifie chaque aliment visible et estime son poids en grammes tel qu'il est servi (cuit si cuit). Donne les valeurs nutritionnelles d'après les tables françaises Ciqual. Ajoute une fourchette basse et haute de calories pour chaque aliment, selon ton incertitude sur la portion et l'huile de cuisson. Réponds uniquement avec ce JSON, sans texte autour :
 {"nom":"nom court du repas","aliments":[{"nom":"Riz basmati cuit","grammes":180,"kcal":234,"kcal_min":200,"kcal_max":270,"p":5,"g":51,"l":1,"liquide":false}]}
@@ -441,7 +447,7 @@ export const actions = {
     if (x.today) V.date = M.today();
     sheet(
       SLOT[x.k],
-      `<div class="search"><input id="q" data-i="search" type="search" placeholder="Poulet, œuf, courgette" aria-label="Chercher un aliment" autocomplete="off" autocorrect="off"></div><div class="three"><button class="btn" data-a="scan">${icon("scan")}Code-barres</button>${S.settings.photoAI ? `<button class="btn" data-a="photo">${icon("photo")}Photo</button>` : ""}<button class="btn" data-a="manual">${icon("pen")}Saisie libre</button></div><div id="hits"></div>`,
+      `<div class="search"><input id="q" data-i="search" type="search" placeholder="Poulet, œuf, courgette" aria-label="Chercher un aliment" autocomplete="off" autocorrect="off"></div><div class="three"><button class="btn" data-a="scan">${icon("scan")}Code-barres</button>${S.settings.photoAI ? shotBtn(x.k, "", `${icon("photo")}Photo`) : ""}<button class="btn" data-a="manual">${icon("pen")}Saisie libre</button></div><div id="hits"></div>`,
       { tall: true },
     );
     results("");
@@ -687,6 +693,31 @@ export const forms = {
   },
 };
 export const inputs = {
+  snapFile: async (el, x) => {
+    const file = el.files && el.files[0];
+    el.value = "";
+    if (!file) return;
+    V.inline = !!x.inline;
+    V.slot = x.k || V.slot;
+    if (V.inline) V.date = M.today();
+    V.perr = "";
+    V.busy = true;
+    if (V.inline) document.dispatchEvent(new Event("ft-render"));
+    else
+      sheet(
+        "Photo du repas",
+        `<div class="busy"><i class="spin"></i><p>Analyse de ta photo…</p><p class="hint">La photo n'est gardée nulle part.</p></div>`,
+      );
+    try {
+      paste(await Snap.analyser(file));
+    } catch (e) {
+      if (V.inline) V.perr = e.message;
+      else photo(e.message);
+    } finally {
+      V.busy = false;
+      document.dispatchEvent(new Event("ft-render"));
+    }
+  },
   search: (el) => results(el.value),
   qty: qtyView,
   rev: (el, x) => {

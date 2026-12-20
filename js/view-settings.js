@@ -5,6 +5,7 @@ import * as Setup from "./view-setup.js";
 import * as Access from "./view-access.js";
 import { $, esc, fmt, intro, sheet, toast, confirmSheet, dateFr, icon, copy } from "./ui.js";
 import * as Day from "./view-day.js";
+import * as Snap from "./snap.js";
 const opt = (o, v) => o.map(([k, l]) => `<option value="${k}" ${String(k) === String(v) ? "selected" : ""}>${l}</option>`).join("");
 const num = (id, l, v, key, ph = "") =>
   `<div><label for="${id}">${l}</label><input id="${id}" inputmode="decimal" autocomplete="off" ${key ? `data-i="opt" data-k="${key}"` : ""} value="${v === null || v === undefined ? "" : String(v).replace(".", ",")}" placeholder="${ph}"></div>`;
@@ -60,13 +61,14 @@ export function open() {
         `${sw("photoAI", "Envoyer des photos à analyser")}<p class="hint">${s.photoAI ? "Morphologie, mensurations et repas : la photo part chez Claude, est analysée puis effacée. FitTrack garde seulement le résultat écrit." : "Aucune photo ne part. Tu saisis tes repas et tes mesures à la main."}</p>${
           s.photoAI
             ? `<h3>Photos des repas</h3><div class="seg">${[
+                ["serveur", "Mon serveur"],
                 ["claude", "Page Claude"],
-                ["raccourci", "Raccourci iPhone"],
+                ["raccourci", "Raccourci"],
               ]
                 .map(([k, l]) => `<button data-a="photoVia" data-v="${k}" aria-pressed="${(s.photoVia || "claude") === k}">${l}</button>`)
                 .join(
                   "",
-                )}</div><p class="hint">${s.photoVia === "raccourci" ? "Apple Intelligence analyse la photo sur les serveurs Private Cloud Compute d'Apple, sans compte et sans frais. La photo n'est pas gardée dans ta photothèque." : "Claude analyse la photo avec ton abonnement Pro. C'est l'estimation la plus fine."}</p>${s.photoVia === "raccourci" ? `<button class="btn wide" data-a="shortcutHelp">Créer le raccourci FitTrack Repas</button>` : ""}<button class="btn wide" data-a="photos">Analyser une photo et voir les résultats</button>`
+                )}</div><p class="hint">${s.photoVia === "serveur" ? "L'appareil photo s'ouvre dans FitTrack. La photo est réduite sur le téléphone, part chiffrée vers ton propre serveur Cloudflare gratuit, est analysée par Workers AI puis oubliée. Cloudflare n'entraîne pas ses modèles avec." : s.photoVia === "raccourci" ? "Apple Intelligence analyse la photo sur les serveurs Private Cloud Compute d'Apple, sans compte et sans frais. La photo n'est pas gardée dans ta photothèque." : "Claude analyse la photo avec ton abonnement Pro. C'est l'estimation la plus fine."}</p>${s.photoVia === "raccourci" ? `<button class="btn wide" data-a="shortcutHelp">Créer le raccourci FitTrack Repas</button>` : ""}${s.photoVia === "serveur" ? `<form data-f="srv"><label for="su">Adresse du serveur</label><input id="su" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://fittrack-photo.toi.workers.dev" value="${esc(s.srvUrl || "")}"><label for="sk">Clé secrète</label><input id="sk" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(s.srvKey || "")}"><div class="two"><button type="button" class="btn" data-a="srvKey">Nouvelle clé</button><button class="btn main">Enregistrer et tester</button></div><p class="hint" id="srvMsg">${Snap.pret() ? "Serveur renseigné." : "Pas encore de serveur."}</p></form><button class="btn wide" data-a="srvHelp">Installer mon serveur (10 min, gratuit)</button>` : ""}<button class="btn wide" data-a="photos">Analyser une photo et voir les résultats</button>`
             : ""
         }`,
       ) +
@@ -186,6 +188,33 @@ export const actions = {
       `<p class="hint">À faire une seule fois, dans l'app Raccourcis. Il faut un iPhone compatible Apple Intelligence.</p><ol class="steps"><li>Ouvre Raccourcis, touche +, puis nomme le raccourci exactement <b>${esc(Day.SHORTCUT)}</b>.</li><li>Ajoute l'action <b>Prendre une photo</b>.</li><li>Ajoute l'action <b>Utiliser le modèle</b> (Apple Intelligence) et choisis le modèle <b>Cloud</b>. Celui de l'appareil ne lit pas les images.</li><li>Dans le champ de la demande, colle le texte ci-dessous, puis insère la variable <b>Photo</b> à la fin.<button class="btn main wide" data-a="copyPrompt">Copier le texte de la demande</button></li><li>Ajoute l'action <b>Copier dans le presse-papiers</b>, avec la réponse du modèle.</li></ol><p class="hint">Ensuite : Nutrition, Prendre la photo. Le raccourci s'ouvre, analyse, copie le résultat. Reviens dans FitTrack et touche Coller le résultat. Les noms exacts des actions peuvent varier d'une version d'iOS à l'autre.</p>`,
       { tall: true },
     );
+    return false;
+  },
+  srvKey: async () => {
+    const k = Snap.nouvelleCle();
+    $("#sk").value = k;
+    $("#sk").type = "text";
+    await copy(k);
+    toast("Clé créée et copiée : colle-la dans le secret CLE du serveur");
+    return false;
+  },
+  srvHelp: () => {
+    sheet(
+      "Installer mon serveur photo",
+      `<p class="hint">Un petit serveur à toi, sur l'offre gratuite de Cloudflare. Au-delà du quota gratuit du jour, les demandes sont refusées, pas facturées. À faire une fois, de préférence sur ton Mac.</p><ol class="steps"><li>Crée un compte gratuit sur dash.cloudflare.com.</li><li>Va dans Workers et Pages, Créer, puis Worker. Nomme-le fittrack-photo et déploie l'exemple.</li><li>Touche Modifier le code, remplace tout par le code du serveur, puis Déployer.<button class="btn wide" data-a="srvCode">Copier le code du serveur</button></li><li>Dans Paramètres, Liaisons, ajoute Workers AI avec le nom de variable <b>AI</b>.</li><li>Dans Paramètres, Variables et secrets, ajoute un secret nommé <b>CLE</b>. Pour la valeur, touche Nouvelle clé dans les réglages de FitTrack et colle-la.</li><li>Copie l'adresse du Worker (elle finit par .workers.dev), colle-la dans Adresse du serveur, puis Enregistrer et tester.</li></ol><p class="hint">Sécurité : connexion chiffrée, serveur qui n'accepte que FitTrack et ta clé, photo jamais enregistrée, ni sur le téléphone ni sur le serveur. Les noms des menus Cloudflare peuvent légèrement changer.</p>`,
+      { tall: true },
+    );
+    return false;
+  },
+  srvCode: async () => {
+    try {
+      const r = await fetch("serveur/worker.js", { cache: "no-store" });
+      if (!r.ok) throw new Error();
+      await copy(await r.text());
+      toast("Code copié");
+    } catch {
+      toast("Copie impossible hors ligne. Réessaie avec du réseau.");
+    }
     return false;
   },
   copyPrompt: async () => {
@@ -309,6 +338,25 @@ export const actions = {
   },
 };
 export const forms = {
+  srv: async () => {
+    S.settings.srvUrl = $("#su").value.trim();
+    S.settings.srvKey = $("#sk").value.trim();
+    await saveKv("settings");
+    const m = $("#srvMsg");
+    m.className = "hint";
+    m.textContent = "Test en cours…";
+    try {
+      const r = JSON.parse(await Snap.tester());
+      m.className = "hint ok";
+      m.textContent = r.ia
+        ? "Serveur prêt. Tu peux prendre ton repas en photo."
+        : "Serveur joint, mais la liaison Workers AI nommée AI manque.";
+    } catch (e) {
+      m.className = "hint bad";
+      m.textContent = e.message;
+    }
+    return false;
+  },
   profile: async () => {
     const v = (i) => ($("#" + i) ? E.parseNum($("#" + i).value) : null),
       y = new Date().getFullYear(),

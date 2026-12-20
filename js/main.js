@@ -322,6 +322,17 @@ dragToClose();
 swipe();
 scrub();
 document.addEventListener("ft-render", render);
+// Rebond en haut de page : le fond prend la couleur de l'en-tête au lieu de laisser voir le fond de l'app
+{
+  const r = document.documentElement;
+  let top = null;
+  const f = () => {
+    const t = scrollY < 60;
+    if (t !== top) r.classList.toggle("atop", (top = t));
+  };
+  addEventListener("scroll", f, { passive: true });
+  f();
+}
 document.addEventListener("ft-skin", () => Goals.applySkin());
 Store.onSaveError((e) =>
   toast(
