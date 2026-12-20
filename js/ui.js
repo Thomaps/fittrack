@@ -1,5 +1,5 @@
 // Composants partagés : une seule source pour les icônes, jauges, feuilles et graphiques
-import { morph } from "./morph.js"; import { kilo } from "./mascot.js";
+import { morph } from "./morph.js"; import { fillQr } from "./qr.js"; import { kilo } from "./mascot.js";
 export const $ = (s, r = document) => r.querySelector(s);
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const NF = [0, 1, 2].map((d) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: d })), DF = {};
@@ -46,8 +46,8 @@ export function sheet(title, body, o = {}) {
   const d = $("#sheet"), keep = d.open && d.dataset.t === title; clearTimeout(wipeT);
   if (closing) { const f = closing; closing = null; f(); }
   d.className = o.side ? "side" : o.tall ? "tall" : ""; d.dataset.t = title; closing = o.onClose || null;
-  if (keep) return morph($(".body", d), body); // même feuille : rien ne saute, le défilement reste en place
-  d.style.transform = ""; d.innerHTML = `<header><i></i><h2>${esc(title)}</h2><button class="rb" data-a="closeSheet" aria-label="Fermer">${icon("close")}</button></header><div class="body">${body}</div>`; if (!d.open) d.showModal();
+  if (keep) { morph($(".body", d), body); return fillQr(d); } // même feuille : rien ne saute, le défilement reste en place
+  d.style.transform = ""; d.innerHTML = `<header><i></i><h2>${esc(title)}</h2><button class="rb" data-a="closeSheet" aria-label="Fermer">${icon("close")}</button></header><div class="body">${body}</div>`; if (!d.open) d.showModal(); fillQr(d);
 }
 export function closeSheet() { const d = $("#sheet"); if (d.open) d.close(); }
 export function onSheetClosed() { if (closing) { const f = closing; closing = null; f(); } const d = $("#sheet"); clearTimeout(wipeT); wipeT = setTimeout(() => { if (!d.open) { d.innerHTML = ""; d.style.transform = ""; } }, 320); }

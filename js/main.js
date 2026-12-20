@@ -1,5 +1,5 @@
 import * as Store from "./store.js"; import * as Day from "./view-day.js"; import * as Ses from "./view-session.js"; import * as Trk from "./view-track.js"; import * as Set_ from "./view-settings.js"; import * as Setup from "./view-setup.js"; import * as Access from "./view-access.js"; import * as Goals from "./view-goals.js"; import { INFO } from "./info.js"; import { dayKey } from "./engine.js";
-import { $, icon, sheet, closeSheet, onSheetClosed, dragToClose, mountCharts, toast } from "./ui.js"; import { morph } from "./morph.js";
+import { $, icon, sheet, closeSheet, onSheetClosed, dragToClose, mountCharts, toast } from "./ui.js"; import { morph } from "./morph.js"; import { fillQr } from "./qr.js";
 const { S } = Store, views = { jour: Day, seance: Ses, suivi: Trk, objectifs: Goals }; let tab = "jour", known = dayKey();
 const mods = [Day, Ses, Trk, Set_, Setup, Access, Goals], merge = (k) => Object.assign({}, ...mods.map((m) => m[k] || {}));
 const actions = { ...merge("actions"), closeSheet: () => { closeSheet(); return false; }, info: (x) => { const [t, h] = INFO[x.k](); sheet(t, h); return false; }, tab: (x) => { if (tab === x.v) window.scrollTo({ top: 0, behavior: "smooth" }); tab = x.v; }, reload: () => { location.reload(); return false; } }, forms = merge("forms"), inputs = merge("inputs");
@@ -11,7 +11,7 @@ function paint() {
   const html = on ? views[tab].render() : Set_.onboarding();
   if (id !== last) { if (last) pos[last] = scrollY; main.innerHTML = html; main.classList.remove("in"); void main.offsetWidth; main.classList.add("in"); window.scrollTo(0, pos[id] || 0); last = id; } else morph(main, html);
   morph($("#nav"), [["jour", "Jour"], ["seance", "Séance"], ...(S.settings.game ? [["objectifs", "Objectifs"]] : []), ["suivi", "Suivi"]].map(([k, l]) => `<button data-a="tab" data-v="${k}" ${k === tab ? 'aria-current="page"' : ""}>${icon(k)}<span>${l}</span>${(k === "seance" && S.active) || (k === "objectifs" && on && Goals.gifts().length) ? "<i></i>" : ""}</button>`).join(""));
-  if (on && views[tab].mounted) views[tab].mounted(); mountCharts(); Ses.tick();
+  if (on && views[tab].mounted) views[tab].mounted(); mountCharts(); fillQr(); Ses.tick();
 }
 const busy = new Set();
 async function run(fn, el, key) { if (busy.has(key)) return; busy.add(key); try { const r = await fn(el.dataset, el); if (r !== false) render(); } catch (e) { console.error(e); toast("Action impossible : " + e.message); } finally { busy.delete(key); } }
