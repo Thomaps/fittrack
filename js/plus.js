@@ -33,3 +33,26 @@ export function defiRead(txt) {
   const m = String(txt || "").match(/FITDEFI\|([^|\n]{1,30})\|(\d{4}-\d{2}-\d{2})\|(\d{1,2})/); if (!m) return null;
   const n = +m[3]; return n <= 14 ? { name: m[1].trim(), week: m[2], n } : null;
 }
+// Programme sur mesure : jours, durée, niveau, articulations à ménager, matériel de la salle
+import { EXERCISES } from "./catalog.js"; import { canDo, canCardio } from "./gym.js";
+const RANK = { machine: 6, poulie: 5, halteres: 4, banc: 3, elastique: 2, corps: 1 };
+const SLOTS = {
+  full: [["squat"], ["poussee-h"], ["tirage-v"], ["charniere", "flex-genou"], ["tirage-h"], ["poussee-v", "elevation"], ["tronc"], ["ext-genou"], ["curl"], ["ext-coude"]],
+  upper: [["poussee-h"], ["tirage-v"], ["poussee-v"], ["tirage-h"], ["elevation"], ["ext-coude"], ["curl"], ["arriere-epaule"], ["ecarte"]],
+  lower: [["squat"], ["flex-genou"], ["charniere"], ["ext-genou"], ["mollets"], ["tronc"], ["abduction"], ["adduction"]],
+};
+const PLAN = { 2: [["full", "Corps entier A", 0], ["full", "Corps entier B", 1]], 3: [["full", "Corps entier A", 0], ["full", "Corps entier B", 1], ["full", "Corps entier C", 2]], 4: [["upper", "Haut du corps A", 0], ["lower", "Bas du corps A", 0], ["upper", "Haut du corps B", 1], ["lower", "Bas du corps B", 1]] };
+PLAN[5] = [...PLAN[4], ["full", "Corps entier", 2]];
+export function makeProgram({ days = 4, minutes = 60, level = "", avoid = [], gear = [] }) {
+  const deb = level === "debut", cardio = minutes >= 60 ? 20 : minutes >= 45 ? 15 : 0, budget = minutes - cardio - 5, k0 = ["velo", "elliptique"].filter((k) => canCardio(k, gear)), kinds = k0.length ? k0 : ["marche"];
+  return PLAN[Math.max(2, Math.min(5, days))].map(([kind, name, v], d) => {
+    const used = new Set(), items = []; let t = 0;
+    for (const pats of SLOTS[kind]) {
+      // le plus stable d'abord ; la variante B ou C prend le suivant quand il existe
+      const c = EXERCISES.filter((e) => pats.includes(e.m) && canDo(e.id, gear) && !e.j.some((j) => avoid.includes(j)) && !used.has(e.id)).sort((a, b) => RANK[b.eq] - RANK[a.eq] || pats.indexOf(a.m) - pats.indexOf(b.m));
+      if (!c.length) continue; const e = c[Math.min(v, c.length - 1)], sets = deb ? (items.length < 3 ? 3 : 2) : items.length < 2 ? 4 : 3, m = (sets * (45 + e.rest)) / 60;
+      if (items.length >= 3 && t + m > budget) break; used.add(e.id); items.push({ id: e.id, sets, min: e.min, max: e.max, rest: e.rest }); t += m;
+    }
+    return { id: "p" + d, name, items, ...(cardio && kinds.length ? { cardio: { kind: kinds[d % kinds.length], min: cardio } } : {}) };
+  });
+}

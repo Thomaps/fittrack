@@ -6,7 +6,7 @@ export const DEFAULTS = {
   theme: "auto", deficitPct: 20, proteinPerFfm: 2.2, carbRest: 120, carbTrain: 170, auto: true, formula: "epley",
   water: 2000, coffeeMax: 2, coffeeHour: 16, windowOn: false, windowFrom: 12, windowTo: 20, extras: false, sound: true, awake: true, photoAI: true, meals: 2, perWeek: 4, lastExport: null, gym: null, setup: null, full: false, guideOff: false, game: true,
 };
-export const S = { profile: null, settings: { ...DEFAULTS }, program: null, gyms: [], access: null, rewards: null, members: null, active: null, weights: {}, measures: {}, days: {}, sessions: {}, foods: {}, favs: {} };
+export const S = { profile: null, settings: { ...DEFAULTS }, program: null, gyms: [], access: null, rewards: null, members: null, admin: null, active: null, weights: {}, measures: {}, days: {}, sessions: {}, foods: {}, favs: {} };
 export let volatile = false; // vrai si le navigateur refuse le stockage
 
 // Change à chaque écriture : sert à savoir si un calcul en cache est encore bon
@@ -34,10 +34,10 @@ export async function load() {
   try {
     db = await open();
     db.onclose = () => { db = null; volatile = true; };
-    const names = Object.keys(LISTS), keys = ["profile", "program", "active", "settings", "gyms", "access", "rewards", "members"];
+    const names = Object.keys(LISTS), keys = ["profile", "program", "active", "settings", "gyms", "access", "rewards", "members", "admin"];
     const [rows, kv] = await Promise.all([Promise.all(names.map(all)), Promise.all(keys.map(get))]);
     names.forEach((n, i) => { for (const x of rows[i]) S[n][x[LISTS[n]]] = x; });
-    S.profile = kv[0] || null; S.program = kv[1] || null; S.active = kv[2] || null; S.settings = { ...DEFAULTS, ...(kv[3] || {}) }; S.gyms = kv[4] || []; S.access = kv[5] || null; S.rewards = kv[6] || null; S.members = kv[7] || null;
+    S.profile = kv[0] || null; S.program = kv[1] || null; S.active = kv[2] || null; S.settings = { ...DEFAULTS, ...(kv[3] || {}) }; S.gyms = kv[4] || []; S.access = kv[5] || null; S.rewards = kv[6] || null; S.members = kv[7] || null; S.admin = kv[8] || null;
   } catch (e) { console.warn("Stockage indisponible", e); volatile = true; }
   S.rewards = { opened: [], skin: "emeraude", item: "", mine: [], ...(S.rewards || {}) };
   S.members = { last: 1, list: [], ...(S.members || {}) };
@@ -67,7 +67,7 @@ export const list = (n) => Object.values(S[n]);
 export function day(date) { return S.days[date] || { date, meals: {}, water: 0, coffees: [], training: null }; }
 
 export function exportData() {
-  const o = { app: "fittrack", version: 1, exportedAt: new Date().toISOString(), profile: S.profile, settings: S.settings, program: S.program, gyms: S.gyms, access: S.access, rewards: S.rewards, members: S.members, active: S.active };
+  const o = { app: "fittrack", version: 1, exportedAt: new Date().toISOString(), profile: S.profile, settings: S.settings, program: S.program, gyms: S.gyms, access: S.access, rewards: S.rewards, members: S.members, admin: S.admin, active: S.active };
   if (S.access) o.owner = { prenom: S.access.prenom, nom: S.access.nom, code: S.access.code };
   for (const n of Object.keys(LISTS)) o[n] = list(n); return o;
 }
@@ -80,7 +80,7 @@ export async function importData(o) {
   const ok = await write(["kv", ...Object.keys(LISTS)], (t) => {
     for (const n of Object.keys(LISTS)) { const st = t.objectStore(n); st.clear(); o[n].forEach((x) => st.put(x)); }
     const kv = t.objectStore("kv"); kv.clear();
-    for (const k of ["profile", "settings", "program", "gyms", "rewards", "members", "active"]) if (o[k]) kv.put(o[k], k);
+    for (const k of ["profile", "settings", "program", "gyms", "rewards", "members", "admin", "active"]) if (o[k]) kv.put(o[k], k);
     const acc = S.access || o.access; if (acc) kv.put(acc, "access"); // restaurer ne retire jamais un accès déjà obtenu
   });
   return ok;

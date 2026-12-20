@@ -16,3 +16,12 @@ test("compléter : sans dépasser protéines, calories, glucides ; jamais une bo
 test("défi : seulement prénom, semaine et nombre de séances", () => {
   const t = P.defiText("Thomas|x", "2026-12-14", 4); assert.deepEqual(P.defiRead("bla " + t), { name: "Thomas x", week: "2026-12-14", n: 4 }); assert.equal(P.defiRead("FITDEFI|A|2026-12-14|99"), null); assert.equal(P.defiRead("rien"), null);
 });
+import { ALL_GEAR, EX } from "../js/catalog.js";
+test("programme sur mesure : jours, durée, articulations ménagées", () => {
+  for (const days of [2, 3, 4, 5]) for (const minutes of [30, 45, 60, 90]) {
+    const p = P.makeProgram({ days, minutes, gear: ALL_GEAR, avoid: ["genoux"] }); assert.equal(p.length, days);
+    for (const d of p) { assert.ok(d.items.length >= 3, d.name); assert.ok(d.items.every((i) => !EX[i.id].j.includes("genoux")), d.name); assert.equal(new Set(d.items.map((i) => i.id)).size, d.items.length); const t = d.items.reduce((a, i) => a + (i.sets * (45 + i.rest)) / 60, 0) + (d.cardio ? d.cardio.min : 0); assert.ok(t <= minutes + 12, `${d.name} ${minutes} min : ${t}`); }
+  }
+  const a = P.makeProgram({ days: 3, minutes: 60, level: "debut", gear: ALL_GEAR }); assert.notDeepEqual(a[0].items.map((i) => i.id), a[1].items.map((i) => i.id)); assert.ok(a[0].items.every((i) => i.sets <= 3));
+  const h = P.makeProgram({ days: 4, minutes: 45, gear: ["halteres", "banc"] }); assert.ok(h.every((d) => d.items.every((i) => ["halteres", "banc", "corps"].includes(EX[i.id].eq))));
+});

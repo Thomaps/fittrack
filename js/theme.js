@@ -1,1 +1,1 @@
-try{var d=document.documentElement,t=localStorage.getItem("ft-theme");if(t==="light"||t==="dark")d.dataset.theme=t;d.dataset.skin=localStorage.getItem("ft-skin")||"emeraude"}catch(e){}
+try{var d=document.documentElement,t=localStorage.getItem("ft-theme");if(t==="light"||t==="dark"||t==="black")d.dataset.theme=t==="black"?"dark":t;if(t==="black")d.setAttribute("data-black","");d.dataset.skin=localStorage.getItem("ft-skin")||"emeraude"}catch(e){}
