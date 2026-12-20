@@ -1,28 +1,31 @@
 // Relie les données stockées au moteur de calcul
-import * as E from "./engine.js"; import { S, list, day } from "./store.js"; import { EX } from "./catalog.js";
+import * as E from "./engine.js"; import { S, list, day, rev } from "./store.js"; import { EX } from "./catalog.js";
 export const today = () => E.dayKey();
-export const weights = () => list("weights").sort((a, b) => (a.date < b.date ? -1 : 1));
-export const sessions = () => list("sessions").sort((a, b) => b.start - a.start);
+// Mémorise un résultat tant que les données n'ont pas changé
+let seen = -1, memo = new Map();
+const once = (k, f) => { if (seen !== rev) { seen = rev; memo = new Map(); } if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
+export const weights = () => once("w", () => list("weights").sort((a, b) => (a.date < b.date ? -1 : 1)));
+export const sessions = () => once("s", () => list("sessions").sort((a, b) => b.start - a.start));
 export function currentKg(date = today()) { const a = E.avg7(weights(), date); if (a) return a.kg; const w = weights().filter((x) => x.date <= date); return w.length ? w[w.length - 1].kg : S.profile.startKg; }
 export const person = (date) => ({ sex: S.profile.sex, age: new Date().getFullYear() - S.profile.birth, cm: S.profile.cm, fatPct: S.profile.fatPct, activity: S.profile.activity, kg: currentKg(date) });
 export const dayItems = (d) => [...d.meals.r1, ...d.meals.r2, ...d.meals.ex];
 export const dayTotals = (d) => E.sumItems(dayItems(d));
 // Journée comptée comme complète : les deux repas sont saisis, ou marquée complète à la main
 export const isComplete = (d) => d.complete === true || (d.meals.r1.length > 0 && d.meals.r2.length > 0);
-export const intakes = () => list("days").map((d) => ({ date: d.date, kcal: dayTotals(d).kcal, p: dayTotals(d).p, complete: isComplete(d) }));
-export const measured = (date = today()) => E.measuredTdee(weights(), intakes(), date);
+export const intakes = () => once("i", () => list("days").map((d) => { const t = dayTotals(d); return { date: d.date, kcal: t.kcal, p: t.p, complete: isComplete(d) }; }));
+export const measured = (date = today()) => once("m" + date, () => E.measuredTdee(weights(), intakes(), date));
 export const isTraining = (date) => { const d = day(date); return d.training !== null && d.training !== undefined ? d.training : sessions().some((s) => s.date === date) || !!(S.active && S.active.date === date); };
-export function goals(date = today()) { return E.targets(person(date), { ...S.settings, training: isTraining(date) }, S.settings.auto ? measured(date) : null); }
+export const goals = (date = today()) => once("g" + date, () => E.targets(person(date), { ...S.settings, training: isTraining(date) }, S.settings.auto ? measured(date) : null));
 export const trainMin = (date) => sessions().filter((s) => s.date === date).reduce((a, s) => a + s.min, 0);
 export const bmr = () => E.theoreticalNeeds(person()).bmr;
 export const hasDrink = (d) => dayItems(d).filter((i) => i.liquid && i.kcal > 0);
 
 // Dernière fois qu'un exercice a été fait
 export function lastFor(id, before = Infinity) { for (const s of sessions()) if (s.start < before) { const e = s.exercises.find((x) => x.id === id && x.sets.some((q) => q.done && q.type !== "W")); if (e) return { date: s.date, sets: e.sets.filter((q) => q.done) }; } return null; }
-export function records(id) {
+export const records = (id) => once("r" + id, () => {
   let e1 = null, kg = null; for (const s of sessions()) for (const x of s.exercises) if (x.id === id) { const v = E.bestE1rm(x.sets, S.settings.formula); if (v && (!e1 || v > e1.v)) e1 = { v, date: s.date }; for (const q of x.sets) if (q.done && q.type !== "W" && q.kg > 0 && (!kg || q.kg > kg.v)) kg = { v: q.kg, reps: q.reps, date: s.date }; }
   return { e1, kg };
-}
+});
 export function nextDay() { const p = S.program, last = sessions().find((s) => p.some((d) => d.id === s.dayId)); if (!last) return p[0]; const n = Math.max(1, Math.min(p.length, S.settings.perWeek)); const i = p.findIndex((d) => d.id === last.dayId); return p[(i + 1) % n] || p[0]; }
 export function sessionKcal(s, min) {
   const cardio = s.cardio.filter((c) => c.done && c.min > 0), cm = cardio.reduce((a, c) => a + c.min, 0), kg = currentKg(), b = bmr();
@@ -30,6 +33,8 @@ export function sessionKcal(s, min) {
 }
 export const nameOf = (id) => (EX[id] ? EX[id].name : id);
 
+// Moyenne 7 jours de toutes les pesées, en un seul passage
+export const trend = () => once("t", () => { const w = weights(), o = []; let i = 0, sum = 0; w.forEach((x, j) => { sum += x.kg; const from = E.addDays(x.date, -6); while (w[i].date < from) sum -= w[i++].kg; o.push({ date: x.date, kg: x.kg, avg: sum / (j - i + 1) }); }); return o; });
 export function week(start) {
   const end = E.addDays(start, 6), to = end > today() ? today() : end, ss = sessions().filter((s) => s.date >= start && s.date <= end), w = weights();
   const ins = intakes().filter((i) => i.complete && i.date >= start && i.date <= end), a = E.avg7(w, to), b = E.avg7(w, E.addDays(to, -7));
@@ -38,14 +43,14 @@ export function week(start) {
     kcal: ins.length ? ins.reduce((x, i) => x + i.kcal, 0) / ins.length : null, protein: ins.length ? ins.reduce((x, i) => x + i.p, 0) / ins.length : null,
     avg: a, delta: a && b ? a.kg - b.kg : null, waist: mNow ? mNow.waist : null, waistDelta: mNow && mOld && mNow !== mOld ? mNow.waist - mOld.waist : null, sets: E.weeklySets(sessions(), EX, start, end) };
 }
-export function alerts() {
+export const alerts = () => once("a" + today(), () => {
   const w = weights(), t = today(), out = [], rate = E.weeklyRate(w, t), m = measured();
   if (E.tooFast(w, t)) out.push({ bad: true, t: "Perte rapide", x: `${Math.abs(rate.pct).toFixed(1).replace(".", ",")} % du poids par semaine sur 14 jours. Au-delà de 1 %, le risque de perdre du muscle augmente. Remonte les apports de 150 à 250 kcal par jour, et parles-en à ton médecin si le rythme persiste ou si tu as des vertiges, un malaise ou une fatigue inhabituelle.` });
   if (S.settings.deficitPct > 0 && E.plateau(w, intakes(), t)) out.push({ t: "Plateau sur 3 semaines", x: "La moyenne 7 jours a baissé de moins de 0,5 % en 21 jours avec un journal rempli. Vérifie d'abord les portions et les huiles. Ensuite seulement, augmente le déficit de 5 points dans les réglages." });
   const f = E.fatigue(sessions(), S.settings.formula);
   if (f.deload) out.push({ t: "Décharge à envisager", x: `Force en baisse sur 3 séances (${f.down.map(nameOf).join(", ")}) et énergie moyenne de ${f.energy.toFixed(1).replace(".", ",")} sur 5. Une semaine à 60 % des séries habituelles, charges inchangées, suffit en général.` });
   return { out, rate, m };
-}
+});
 
 // Texte à coller dans Claude : données exactes, calculées ici
 export function claudeContext() {

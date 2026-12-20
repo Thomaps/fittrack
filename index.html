@@ -5,20 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FitTrack</title>
 <meta name="description" content="Séances, repas et poids dans une seule app, hors ligne.">
-<meta name="theme-color" content="#E9EDF0">
+<meta name="theme-color" content="#F3F4F6">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FitTrack"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no"><meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://world.openfoodfacts.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
-<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
+<link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="js/store.js"><link rel="modulepreload" href="js/catalog.js"><link rel="modulepreload" href="js/engine.js"><link rel="modulepreload" href="js/model.js"><link rel="modulepreload" href="js/ui.js"><link rel="modulepreload" href="js/morph.js"><link rel="modulepreload" href="js/foods.js"><link rel="modulepreload" href="js/scan.js"><link rel="modulepreload" href="js/info.js"><link rel="modulepreload" href="js/view-day.js"><link rel="modulepreload" href="js/view-session.js"><link rel="modulepreload" href="js/view-track.js"><link rel="modulepreload" href="js/view-settings.js">
 <script src="js/theme.js"></script>
 </head>
 <body>
-<header id="top"><span>FitTrack</span><button class="sq" data-a="settings" aria-label="Réglages"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button></header>
 <main id="main"></main>
-<div id="rest" hidden role="timer"><i id="restB"></i><b id="restT"></b><button data-a="restAdd" data-n="-15">−15 s</button><button data-a="restAdd" data-n="15">+15 s</button><button data-a="restSkip">Passer</button></div>
+<div id="rest" role="timer"><i id="restB"></i><b id="restT"></b><button data-a="restAdd" data-n="-15">−15 s</button><button data-a="restAdd" data-n="15">+15 s</button><button data-a="restSkip">Passer</button></div>
 <nav id="nav" aria-label="Navigation"></nav>
 <dialog id="sheet"></dialog>
 <div id="toast" popover="manual" role="status"></div>

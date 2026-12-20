@@ -4,11 +4,13 @@ import { DEFAULT_PROGRAM } from "./catalog.js";
 const LISTS = { weights: "date", measures: "date", days: "date", sessions: "id", foods: "id", favs: "id" };
 export const DEFAULTS = {
   theme: "auto", deficitPct: 20, proteinPerFfm: 2.2, carbRest: 120, carbTrain: 170, auto: true, formula: "epley",
-  water: 2000, coffeeMax: 2, coffeeHour: 16, windowOn: false, windowFrom: 12, windowTo: 20, extras: false, sound: true, perWeek: 4, lastExport: null,
+  water: 2000, coffeeMax: 2, coffeeHour: 16, windowOn: false, windowFrom: 12, windowTo: 20, extras: false, sound: true, awake: true, perWeek: 4, lastExport: null,
 };
 export const S = { profile: null, settings: { ...DEFAULTS }, program: null, active: null, weights: {}, measures: {}, days: {}, sessions: {}, foods: {}, favs: {} };
 export let volatile = false; // vrai si le navigateur refuse le stockage
 
+// Change à chaque écriture : sert à savoir si un calcul en cache est encore bon
+export let rev = 0;
 let db = null;
 const open = () => new Promise((ok, ko) => {
   const r = indexedDB.open("fittrack", 1);
@@ -21,6 +23,7 @@ const get = (k) => new Promise((ok, ko) => { const r = db.transaction("kv").obje
 let onFail = () => {};
 export const onSaveError = (f) => { onFail = f; };
 function write(stores, fn) {
+  rev++;
   if (!db) return Promise.resolve(false);
   return new Promise((ok) => {
     try { const t = db.transaction(stores, "readwrite"); fn(t); t.oncomplete = () => ok(true); t.onerror = t.onabort = () => { onFail(t.error); ok(false); }; } catch (e) { onFail(e); ok(false); }
@@ -31,15 +34,21 @@ export async function load() {
   try {
     db = await open();
     db.onclose = () => { db = null; volatile = true; };
-    for (const n of Object.keys(LISTS)) for (const x of await all(n)) S[n][x[LISTS[n]]] = x;
-    for (const k of ["profile", "program", "active"]) S[k] = (await get(k)) || null;
-    S.settings = { ...DEFAULTS, ...((await get("settings")) || {}) };
+    const names = Object.keys(LISTS), keys = ["profile", "program", "active", "settings"];
+    const [rows, kv] = await Promise.all([Promise.all(names.map(all)), Promise.all(keys.map(get))]);
+    names.forEach((n, i) => { for (const x of rows[i]) S[n][x[LISTS[n]]] = x; });
+    S.profile = kv[0] || null; S.program = kv[1] || null; S.active = kv[2] || null; S.settings = { ...DEFAULTS, ...(kv[3] || {}) };
   } catch (e) { console.warn("Stockage indisponible", e); volatile = true; }
   if (!S.program) S.program = structuredClone(DEFAULT_PROGRAM);
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch { /* sans effet */ }
 }
 // clé/valeur : profile, settings, program, active
 export const saveKv = (k) => write("kv", (t) => (S[k] === null ? t.objectStore("kv").delete(k) : t.objectStore("kv").put(S[k], k)));
+// Pendant la frappe : une seule écriture après 250 ms de pause, forcée si l'app passe en arrière-plan
+let later = null;
+export function saveSoon(k) { rev++; clearTimeout(later); later = setTimeout(flush, 250); pending = k; }
+let pending = null;
+export function flush() { clearTimeout(later); if (pending) { const k = pending; pending = null; return saveKv(k); } }
 export const put = (list, obj) => { S[list][obj[LISTS[list]]] = obj; return write(list, (t) => t.objectStore(list).put(obj)); };
 export const del = (list, key) => { delete S[list][key]; return write(list, (t) => t.objectStore(list).delete(key)); };
 // Fin de séance : la séance est rangée et la séance en cours effacée dans la même transaction
