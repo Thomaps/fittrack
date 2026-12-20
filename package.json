@@ -1,0 +1,1 @@
+{ "name": "fittrack", "private": true, "type": "module", "scripts": { "test": "node --test", "maj": "node outils/version.mjs", "start": "python3 -m http.server 8080" } }

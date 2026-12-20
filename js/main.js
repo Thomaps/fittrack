@@ -1,0 +1,26 @@
+import * as Store from "./store.js"; import * as Day from "./view-day.js"; import * as Ses from "./view-session.js"; import * as Trk from "./view-track.js"; import * as Set_ from "./view-settings.js"; import { loadBase } from "./foods.js"; import { INFO } from "./info.js"; import { dayKey } from "./engine.js";
+import { $, icon, sheet, closeSheet, onSheetClosed, mountCharts, toast } from "./ui.js";
+const { S } = Store, views = { jour: Day, seance: Ses, suivi: Trk }; let tab = "jour", known = dayKey();
+const mods = [Day, Ses, Trk, Set_], merge = (k) => Object.assign({}, ...mods.map((m) => m[k] || {}));
+const actions = { ...merge("actions"), closeSheet: () => { closeSheet(); return false; }, info: (x) => { const [t, h] = INFO[x.k](); sheet(t, h); return false; }, tab: (x) => { tab = x.v; window.scrollTo(0, 0); }, reload: () => { location.reload(); return false; } }, forms = merge("forms"), inputs = merge("inputs");
+export function render() {
+  const on = !!S.profile; document.body.classList.toggle("first", !on); $("#main").innerHTML = on ? views[tab].render() : Set_.onboarding();
+  $("#nav").innerHTML = [["jour", "Jour"], ["seance", "Séance"], ["suivi", "Suivi"]].map(([k, l]) => `<button data-a="tab" data-v="${k}" ${k === tab ? 'aria-current="page"' : ""}>${icon(k)}<span>${l}</span>${k === "seance" && S.active ? '<i aria-label="en cours"></i>' : ""}</button>`).join(""); mountCharts(); Ses.tick();
+}
+const busy = new Set();
+async function run(fn, el, key) { if (busy.has(key)) return; busy.add(key); try { const r = await fn(el.dataset, el); if (r !== false) render(); } catch (e) { console.error(e); toast("Action impossible : " + e.message); } finally { busy.delete(key); } }
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-a]"); if (b && !b.disabled) { if (b.dataset.a === "info") e.preventDefault(); run(actions[b.dataset.a], b, b.dataset.a); } else if (e.target.id === "sheet") closeSheet(); });
+document.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target; run(forms[f.dataset.f], f, "f:" + f.dataset.f); });
+document.addEventListener("input", (e) => { const n = e.target.dataset.i; if (n && inputs[n] && inputs[n](e.target, e.target.dataset) === true) render(); });
+document.addEventListener("focusin", (e) => { if (e.target.matches('.set input, .unit input, .grid5 input')) setTimeout(() => e.target.select && e.target.select(), 0); });
+$("#sheet").addEventListener("close", () => { if ($("#sheet").open) return; onSheetClosed(); $("#sheet").innerHTML = ""; render(); });
+$("#file").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) Set_.readImport(f); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; Ses.wake(); Ses.tick(); if (dayKey() !== known) { if (Day.V.date === known) Day.V.date = dayKey(); known = dayKey(); if (!$("#sheet").open) render(); } });
+let rw = innerWidth; addEventListener("resize", () => { if (innerWidth !== rw) { rw = innerWidth; mountCharts(); } });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", Set_.applyTheme);
+Store.onSaveError((e) => toast(e && e.name === "QuotaExceededError" ? "Stockage du téléphone plein : rien n'est enregistré" : "Enregistrement impossible. Ferme puis rouvre l'app."));
+(async () => {
+  await Store.load(); Set_.applyTheme(); if (S.active) tab = "seance"; render(); Ses.wake(); setInterval(Ses.tick, 250); if (Store.volatile) toast("Navigation privée : rien ne sera conservé");
+  loadBase().catch(() => {}); const n = Object.keys(S.sessions).length + Object.keys(S.days).length; if (S.profile && n > 20 && Date.now() - (S.settings.lastExport || 0) > 30 * 864e5) toast("Dernière sauvegarde il y a plus de 30 jours", { a: "settings", label: "Réglages" });
+  if ("serviceWorker" in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register("sw.js").catch(() => {}); navigator.serviceWorker.addEventListener("controllerchange", () => { if (had) toast("Nouvelle version prête", { a: "reload", label: "Recharger" }); }); }
+})();
