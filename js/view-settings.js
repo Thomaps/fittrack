@@ -1,5 +1,5 @@
 import * as E from "./engine.js"; import { S, saveKv, saveSoon, exportData, checkImport, importData, wipe, put } from "./store.js"; import * as M from "./model.js";
-import { kilo, plate } from "./mascot.js"; import * as Setup from "./view-setup.js"; import * as Access from "./view-access.js"; import { $, esc, fmt, sheet, closeSheet, toast, confirmSheet, dateFr, icon } from "./ui.js";
+import { kilo, plate } from "./mascot.js"; import * as Setup from "./view-setup.js"; import * as Access from "./view-access.js"; import { $, esc, fmt, sheet, toast, confirmSheet, dateFr, icon } from "./ui.js";
 const opt = (o, v) => o.map(([k, l]) => `<option value="${k}" ${String(k) === String(v) ? "selected" : ""}>${l}</option>`).join("");
 const num = (id, l, v, key, ph = "") => `<div><label for="${id}">${l}</label><input id="${id}" inputmode="decimal" autocomplete="off" ${key ? `data-i="opt" data-k="${key}"` : ""} value="${v === null || v === undefined ? "" : String(v).replace(".", ",")}" placeholder="${ph}"></div>`;
 const sw = (k, l) => `<label class="tick">${l}<input type="checkbox" role="switch" data-i="sw" data-k="${k}" ${S.settings[k] ? "checked" : ""}></label>`;

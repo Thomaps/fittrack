@@ -9,7 +9,9 @@ export const sessions = () => once("s", () => list("sessions").sort((a, b) => b.
 export function currentKg(date = today()) { const a = E.avg7(weights(), date); if (a) return a.kg; const w = weights().filter((x) => x.date <= date); return w.length ? w[w.length - 1].kg : S.profile.startKg; }
 export const person = (date) => ({ sex: S.profile.sex, age: new Date().getFullYear() - S.profile.birth, cm: S.profile.cm, body: S.profile.body, activity: S.profile.activity, kg: currentKg(date) });
 export const dayItems = (d) => [...d.meals.r1, ...d.meals.r2, ...d.meals.ex];
-export const dayTotals = (d) => E.sumItems(dayItems(d));
+// Un objet enregistré n'est jamais modifié sur place : son total reste valable tant que l'objet est le même
+const perDoc = (f) => { const m = new WeakMap(); return (d) => { let v = m.get(d); if (v === undefined) m.set(d, (v = f(d))); return v; }; };
+export const dayTotals = perDoc((d) => E.sumItems(dayItems(d)));
 // Journée comptée comme complète : les deux repas sont saisis, ou marquée complète à la main
 export const isComplete = (d) => d.complete === true || (d.meals.r1.length > 0 && d.meals.r2.length > 0);
 export const intakes = () => once("i", () => list("days").map((d) => { const t = dayTotals(d); return { date: d.date, kcal: t.kcal, p: t.p, complete: isComplete(d) }; }));
@@ -29,6 +31,7 @@ export function loadsFor(id) {
 }
 // Charge soulevée : deux haltères comptent double, une assistance ne compte pas
 export const lifted = (s) => s.exercises.reduce((a, e) => { const x = EX[e.id]; return a + (x && x.assist ? 0 : E.volume(e.sets) * (x && x.dual ? 2 : 1)); }, 0);
+const liftedDoc = perDoc(lifted);
 // Dernière fois qu'un exercice a été fait, de préférence dans la même salle : deux machines ne se comparent pas
 export function lastFor(id) {
   const f = (same) => { for (const s of sessions()) { if (same && s.gym && s.gym !== gym().id) continue; const e = s.exercises.find((x) => x.id === id && x.sets.some((q) => q.done && q.type !== "W")); if (e) return { date: s.date, sets: e.sets.filter((q) => q.done) }; } return null; }; return f(true) || f(false);
@@ -50,7 +53,7 @@ export function week(start) {
   const end = E.addDays(start, 6), to = end > today() ? today() : end, ss = sessions().filter((s) => s.date >= start && s.date <= end), w = weights();
   const ins = intakes().filter((i) => i.complete && i.date >= start && i.date <= end), a = E.avg7(w, to), b = E.avg7(w, E.addDays(to, -7));
   const ms = list("measures").filter((m) => m.waist).sort((x, y) => (x.date < y.date ? -1 : 1)), mNow = ms.filter((m) => m.date <= end).pop(), mOld = ms.filter((m) => m.date < start).pop();
-  return { start, end, count: ss.length, min: ss.reduce((x, s) => x + s.min, 0), volume: ss.reduce((x, s) => x + lifted(s), 0), days: ins.length,
+  return { start, end, count: ss.length, min: ss.reduce((x, s) => x + s.min, 0), volume: ss.reduce((x, s) => x + liftedDoc(s), 0), days: ins.length,
     kcal: ins.length ? ins.reduce((x, i) => x + i.kcal, 0) / ins.length : null, protein: ins.length ? ins.reduce((x, i) => x + i.p, 0) / ins.length : null,
     avg: a, delta: a && b ? a.kg - b.kg : null, waist: mNow ? mNow.waist : null, waistDelta: mNow && mOld && mNow !== mOld ? mNow.waist - mOld.waist : null, sets: E.weeklySets(sessions(), EX, start, end) };
 }
@@ -65,7 +68,7 @@ export const alerts = () => once("a" + today(), () => {
 
 // Texte à coller dans Claude : données exactes, calculées ici
 // Points et objectifs. pt et wt : cibles du jour, notées au moment de la saisie
-export const score = () => once("sc" + today(), () => { const p0 = goals().protein; return Rw.score({ perWeek: S.settings.perWeek, today: today(), weights: weights(), sessions: sessions().map((s) => ({ date: s.date, prs: (s.prs || []).length, lifted: lifted(s) })), days: list("days").map((d) => { const t = dayTotals(d); return { date: d.date, log: isComplete(d), protein: t.p >= 0.9 * (d.pt || p0), water: d.water >= (d.wt || S.settings.water) }; }) }); });
+export const score = () => once("sc" + today(), () => { const p0 = goals().protein; return Rw.score({ perWeek: S.settings.perWeek, today: today(), weights: weights(), sessions: sessions().map((s) => ({ date: s.date, prs: (s.prs || []).length, lifted: liftedDoc(s) })), days: list("days").map((d) => { const t = dayTotals(d); return { date: d.date, log: isComplete(d), protein: t.p >= 0.9 * (d.pt || p0), water: d.water >= (d.wt || S.settings.water) }; }) }); });
 export const gearNames = () => { const g = gym().gear; return Object.values(GEAR).flatMap((q) => Object.entries(q)).filter(([k]) => g.includes(k)).map(([, l]) => l); };
 export function claudeContext(weekly) {
   const g = goals(), p = person(), d = day(today()), tot = dayTotals(d), w = weights(), wk = week(E.weekStart(today())), n = (v, k = 0) => (v === null || v === undefined ? "non mesuré" : E.round(v, k).toString().replace(".", ","));

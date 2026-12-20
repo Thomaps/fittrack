@@ -1,4 +1,4 @@
-import * as Store from "./store.js"; import * as Day from "./view-day.js"; import * as Ses from "./view-session.js"; import * as Trk from "./view-track.js"; import * as Set_ from "./view-settings.js"; import * as Setup from "./view-setup.js"; import * as Access from "./view-access.js"; import * as Goals from "./view-goals.js"; import { loadBase } from "./foods.js"; import { INFO } from "./info.js"; import { dayKey } from "./engine.js";
+import * as Store from "./store.js"; import * as Day from "./view-day.js"; import * as Ses from "./view-session.js"; import * as Trk from "./view-track.js"; import * as Set_ from "./view-settings.js"; import * as Setup from "./view-setup.js"; import * as Access from "./view-access.js"; import * as Goals from "./view-goals.js"; import { INFO } from "./info.js"; import { dayKey } from "./engine.js";
 import { $, icon, sheet, closeSheet, onSheetClosed, dragToClose, mountCharts, toast } from "./ui.js"; import { morph } from "./morph.js";
 const { S } = Store, views = { jour: Day, seance: Ses, suivi: Trk, objectifs: Goals }; let tab = "jour", known = dayKey();
 const mods = [Day, Ses, Trk, Set_, Setup, Access, Goals], merge = (k) => Object.assign({}, ...mods.map((m) => m[k] || {}));
@@ -26,6 +26,6 @@ let rw = innerWidth; addEventListener("resize", () => { if (innerWidth !== rw) {
 Store.onSaveError((e) => toast(e && e.name === "QuotaExceededError" ? "Stockage du téléphone plein : rien n'est enregistré" : "Enregistrement impossible. Ferme puis rouvre l'app."));
 (async () => {
   await Store.load(); Set_.applyTheme(); Goals.applySkin(); if (S.active) tab = "seance"; render(); Access.verify(); if (Store.volatile) toast("Navigation privée : rien ne sera conservé");
-  setTimeout(() => loadBase().catch(() => {}), 1200); const n = Object.keys(S.sessions).length + Object.keys(S.days).length; if (S.profile && n > 20 && Date.now() - (S.settings.lastExport || 0) > 7 * 864e5) toast(S.settings.lastExport ? "Dernière sauvegarde il y a plus d'une semaine" : "Aucune sauvegarde de tes données", { a: "settings", label: "Réglages" });
+  const n = Object.keys(S.sessions).length + Object.keys(S.days).length; if (S.profile && n > 20 && Date.now() - (S.settings.lastExport || 0) > 7 * 864e5) toast(S.settings.lastExport ? "Dernière sauvegarde il y a plus d'une semaine" : "Aucune sauvegarde de tes données", { a: "settings", label: "Réglages" });
   if ("serviceWorker" in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register("sw.js").catch(() => {}); navigator.serviceWorker.addEventListener("controllerchange", () => { if (had) toast("Nouvelle version prête", { a: "reload", label: "Recharger" }); }); }
 })();

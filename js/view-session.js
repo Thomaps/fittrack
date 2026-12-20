@@ -79,15 +79,15 @@ export async function wake() {
   try { if (need && (!wl || wl.released)) { wl = {}; wl = await navigator.wakeLock.request("screen"); } else if (!need && wl && wl.release) { const w = wl; wl = null; await w.release(); } } catch { wl = null; }
 }
 const txt = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
-let shown = null, loop = null;
+let loop = null;
 export function tick() {
-  const a = S.active, box = $("#rest"), r = a && a.rest; clearTimeout(loop); wake(); if (!a) { shown = null; box.classList.remove("on"); return; }
+  const a = S.active, box = $("#rest"), r = a && a.rest; clearTimeout(loop); wake(); if (!a) { box.classList.remove("on"); return; }
   if (r && r.end - Date.now() < -60000) { a.rest = null; saveKv("active"); return tick(); }
   if (r) {
-    const l = r.end - Date.now(), key = r.end + "/" + r.total; box.classList.add("on"); box.classList.toggle("over", l <= 0); txt($("#restT"), l > 0 ? clock(l + 999) : "Repos terminé");
-    if (key !== shown) { shown = key; const b = $("#restB"); b.style.transition = "none"; b.style.transform = `scaleX(${Math.max(0, Math.min(1, l / (r.total * 1000)))})`; b.getBoundingClientRect(); b.style.transition = `transform ${Math.max(0, l)}ms linear`; b.style.transform = "scaleX(0)"; }
+    const l = r.end - Date.now(); box.classList.add("on"); box.classList.toggle("over", l <= 0); txt($("#restT"), l > 0 ? clock(l + 999) : "Repos terminé");
+    $("#restB").style.transform = `scaleX(${Math.max(0, Math.min(1, l / (r.total * 1000))).toFixed(3)})`; // un pas par seconde : pas d'animation continue, la batterie est épargnée
     if (l <= 0 && !r.rang) { r.rang = true; saveKv("active"); if (l > -3000) beep(); }
-  } else { box.classList.remove("on"); shown = null; }
+  } else box.classList.remove("on");
   txt($("#elapsed"), clock(Date.now() - a.start)); if (!document.hidden) loop = setTimeout(tick, r ? Math.min(1000, ((r.end - Date.now()) % 1000 + 1000) % 1000 + 5) : 1000);
 }
 const rest = (s) => { S.active.rest = { end: Date.now() + s * 1000, total: s, rang: false }; };

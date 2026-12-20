@@ -110,7 +110,7 @@ export function targets(p, opt, measured) {
 export const proteinDensity = (p, kcal) => (kcal > 0 ? (p / kcal) * 100 : null);
 
 export function sumItems(items) {
-  return items.reduce((a, i) => ({ kcal: a.kcal + i.kcal, p: a.p + i.p, c: a.c + i.c, f: a.f + i.f }), { kcal: 0, p: 0, c: 0, f: 0 });
+  const t = { kcal: 0, p: 0, c: 0, f: 0 }; for (const i of items) { t.kcal += i.kcal; t.p += i.p; t.c += i.c; t.f += i.f; } return t;
 }
 export const portion = (per100, g) => ({ kcal: round((per100.kcal * g) / 100), p: round((per100.p * g) / 100, 1), c: round((per100.c * g) / 100, 1), f: round((per100.f * g) / 100, 1) });
 
