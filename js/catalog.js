@@ -1,7 +1,7 @@
 // Exercices disponibles dans une salle type Basic-Fit. m : mouvement (sert au remplacement), j : articulations sollicitées.
 export const MUSCLES = { pecs: "Pectoraux", dos: "Dos", epaules: "Épaules", biceps: "Biceps", triceps: "Triceps", quadris: "Quadriceps", ischios: "Ischio-jambiers", fessiers: "Fessiers", mollets: "Mollets", abdos: "Abdos", adducteurs: "Adducteurs" };
 export const JOINTS = { genoux: "Genoux", lombaires: "Lombaires", epaules: "Épaules", coudes: "Coudes", poignets: "Poignets" };
-export const EQUIP = { machine: "Machine guidée", poulie: "Poulie", halteres: "Haltères", banc: "Barre ou banc", corps: "Poids du corps" };
+export const EQUIP = { machine: "Machine guidée", poulie: "Poulie", halteres: "Haltères", banc: "Barre ou banc", corps: "Poids du corps", elastique: "Élastique" };
 const x = (id, name, m, muscle, also, eq, j, min, max, inc, rest, cue = "") => ({ id, name, m, muscle, also, eq, j, min, max, inc, rest, cue });
 const PUSH = "Expire en poussant, inspire au retour. Ne bloque pas ta respiration.", PULL = "Expire en tirant, inspire au retour.", LEG = "Expire en poussant, inspire à la descente. Ne verrouille pas les genoux et ne bloque pas ta respiration.";
 export const EXERCISES = [
@@ -51,9 +51,59 @@ export const EXERCISES = [
   x("pallof", "Pallof press", "tronc", "abdos", [], "poulie", [], 10, 15, 1.25, 60),
   x("crunch-poulie", "Crunch à la poulie", "tronc", "abdos", [], "poulie", ["lombaires"], 10, 15, 2.5, 60),
   x("crunch-machine", "Crunch machine", "tronc", "abdos", [], "machine", ["lombaires"], 10, 15, 5, 60),
+  // Peu de matériel : salle communale, maison
+  x("dev-sol-halteres", "Développé au sol haltères", "poussee-h", "pecs", ["triceps"], "halteres", ["coudes"], 8, 12, 2, 120, PUSH),
+  x("dev-elastique", "Développé debout à l'élastique", "poussee-h", "pecs", ["triceps", "epaules"], "elastique", ["epaules"], 10, 15, 1, 75, PUSH),
+  x("pompes-hautes", "Pompes mains surélevées", "poussee-h", "pecs", ["triceps", "epaules"], "corps", ["epaules", "poignets"], 6, 15, 1, 90, PUSH),
+  x("ecarte-halteres", "Écarté haltères", "ecarte", "pecs", [], "halteres", ["epaules"], 10, 15, 1, 75),
+  x("ecarte-elastique", "Écarté à l'élastique", "ecarte", "pecs", [], "elastique", ["epaules"], 12, 20, 1, 60),
+  x("tirage-elastique", "Tirage vertical à l'élastique", "tirage-v", "dos", ["biceps"], "elastique", ["epaules"], 10, 15, 1, 75, PULL),
+  x("rowing-un-bras", "Rowing haltère un bras, appui banc", "tirage-h", "dos", ["biceps"], "halteres", ["coudes"], 8, 12, 2, 90, PULL),
+  x("rowing-barre", "Rowing barre", "tirage-h", "dos", ["biceps"], "banc", ["lombaires", "coudes"], 8, 12, 2.5, 120, PULL),
+  x("rowing-elastique", "Rowing assis à l'élastique", "tirage-h", "dos", ["biceps"], "elastique", ["coudes"], 10, 15, 1, 75, PULL),
+  x("extension-dos", "Extension du dos au sol", "tirage-h", "dos", ["fessiers"], "corps", ["lombaires"], 10, 15, 1, 60),
+  x("dev-epaules-elastique", "Développé épaules à l'élastique", "poussee-v", "epaules", ["triceps"], "elastique", ["epaules"], 10, 15, 1, 75, PUSH),
+  x("elev-elastique", "Élévations latérales à l'élastique", "elevation", "epaules", [], "elastique", ["epaules"], 12, 20, 1, 60),
+  x("oiseau-halteres", "Oiseau haltères buste appuyé", "arriere-epaule", "epaules", ["dos"], "halteres", ["epaules"], 12, 15, 1, 60),
+  x("oiseau-elastique", "Écarté arrière à l'élastique", "arriere-epaule", "epaules", ["dos"], "elastique", ["epaules"], 12, 20, 1, 60),
+  x("y-sol", "Élévations en Y au sol", "arriere-epaule", "epaules", ["dos"], "corps", ["epaules"], 10, 15, 1, 60),
+  x("curl-barre", "Curl barre", "curl", "biceps", [], "banc", ["coudes", "poignets"], 8, 12, 2.5, 60),
+  x("curl-elastique", "Curl à l'élastique", "curl", "biceps", [], "elastique", ["coudes"], 12, 20, 1, 60),
+  x("triceps-haltere", "Extension triceps haltère, à deux mains", "ext-coude", "triceps", [], "halteres", ["coudes", "epaules"], 10, 15, 1, 60),
+  x("triceps-elastique", "Extension triceps à l'élastique", "ext-coude", "triceps", [], "elastique", ["coudes"], 12, 20, 1, 60),
+  x("pompes-serrees", "Pompes serrées mains surélevées", "ext-coude", "triceps", ["pecs"], "corps", ["coudes", "poignets"], 6, 12, 1, 75, PUSH),
+  x("squat-chaise", "Squat sur chaise", "squat", "quadris", ["fessiers"], "corps", ["genoux"], 8, 15, 1, 90, LEG),
+  x("montee-marche", "Montée sur marche avec appui", "squat", "quadris", ["fessiers"], "corps", ["genoux"], 8, 12, 1, 90, LEG),
+  x("leg-ext-elastique", "Extension de jambe à l'élastique", "ext-genou", "quadris", [], "elastique", ["genoux"], 12, 20, 1, 60),
+  x("leg-curl-elastique", "Leg curl à l'élastique", "flex-genou", "ischios", [], "elastique", ["genoux"], 12, 20, 1, 60),
+  x("pont-talons", "Pont fessier, talons éloignés", "flex-genou", "ischios", ["fessiers"], "corps", [], 10, 15, 1, 60),
+  x("rdl-barre", "Soulevé de terre roumain barre", "charniere", "ischios", ["fessiers"], "banc", ["lombaires"], 8, 12, 2.5, 120, "Inspire en descendant, expire en remontant. Dos neutre, arrête la descente avant qu'il s'arrondisse."),
+  x("pont-fessier", "Pont fessier au sol", "charniere", "fessiers", ["ischios"], "corps", [], 12, 20, 1, 60, "Expire en montant, inspire à la descente."),
+  x("abduction-elastique", "Abduction à l'élastique", "abduction", "fessiers", [], "elastique", [], 15, 25, 1, 45),
+  x("abduction-cote", "Abduction couché sur le côté", "abduction", "fessiers", [], "corps", [], 12, 20, 1, 45),
+  x("adduction-coussin", "Adduction, coussin serré", "adduction", "adducteurs", [], "corps", [], 12, 20, 1, 45),
+  x("mollets-halteres", "Mollets debout haltères", "mollets", "mollets", [], "halteres", [], 12, 20, 2, 60),
+  x("mollets-marche", "Mollets debout sur marche", "mollets", "mollets", [], "corps", [], 12, 25, 1, 45),
+  x("pallof-elastique", "Pallof press à l'élastique", "tronc", "abdos", [], "elastique", [], 10, 15, 1, 45),
+  x("dead-bug", "Dead bug", "tronc", "abdos", [], "corps", [], 8, 12, 1, 45, "Expire en étendant, bas du dos collé au sol."),
 ];
+// Matériel d'une salle, par groupe
+export const GEAR = {
+  Haut: { "m-chest": "Développé assis", "m-incline": "Développé incliné", "m-pecdeck": "Pec deck", "m-lat": "Tirage vertical machine", "m-row": "Rowing assis", "m-pullup": "Tractions assistées", "m-shoulder": "Développé épaules", "m-lateral": "Élévations latérales", "m-curl": "Curl", "m-dips": "Dips assis", "m-crunch": "Crunch" },
+  Jambes: { "m-press": "Presse à cuisses", "m-hack": "Hack squat", "m-legext": "Leg extension", "m-legcurl": "Leg curl assis", "m-legcurl2": "Leg curl allongé", "m-hip": "Hip thrust", "m-abad": "Abducteurs, adducteurs", "m-calf": "Mollets assis" },
+  Libre: { poulie: "Poulies", halteres: "Haltères", banc: "Banc", barre: "Barre et disques", elastique: "Élastiques" },
+  Cardio: { "c-velo": "Vélo", "c-elliptique": "Elliptique", "c-tapis": "Tapis" },
+};
+export const ALL_GEAR = Object.values(GEAR).flatMap((g) => Object.keys(g));
+const NEED = { "chest-press": "m-chest", "dev-incline-halteres": "halteres banc", "dev-couche-halteres": "halteres banc", "dev-couche": "barre banc", "dev-incline-machine": "m-incline", "pec-deck": "m-pecdeck", "tirage-machine": "m-lat", "tractions-assistees": "m-pullup", "rowing-machine": "m-row", "rowing-appui": "halteres banc", "dev-epaules-machine": "m-shoulder", "dev-epaules-halteres": "halteres banc", "elev-machine": "m-lateral", "oiseau-machine": "m-pecdeck", "curl-machine": "m-curl", "triceps-machine": "m-dips", presse: "m-press", "presse-pieds-hauts": "m-press", "hack-squat": "m-hack", "leg-extension": "m-legext", "leg-curl-assis": "m-legcurl", "leg-curl-allonge": "m-legcurl2", "hip-thrust-machine": "m-hip", abducteurs: "m-abad", adducteurs: "m-abad", "mollets-assis": "m-calf", "mollets-presse": "m-press", "crunch-machine": "m-crunch", "ecarte-halteres": "halteres banc", "rowing-un-bras": "halteres banc", "rowing-barre": "barre", "oiseau-halteres": "halteres banc", "curl-barre": "barre", "rdl-barre": "barre" };
+const BY_EQ = { poulie: "poulie", halteres: "halteres", elastique: "elastique", corps: "" }, ONE_HAND = ["goblet", "rowing-un-bras", "triceps-haltere"];
+for (const e of EXERCISES) { e.gear = (NEED[e.id] ?? BY_EQ[e.eq]).split(" ").filter(Boolean); e.dual = e.eq === "halteres" && !ONE_HAND.includes(e.id); e.assist = e.id === "tractions-assistees"; e.free = e.eq === "corps" || e.eq === "elastique"; }
+// Points de départ : chaque club est différent, la liste se corrige à la main
+const SMALL = ["poulie", "m-press", "halteres", "banc", "barre", "c-velo"];
+export const BRANDS = [["basic-fit", "Basic-Fit", ALL_GEAR], ["fitness-park", "Fitness Park", ALL_GEAR], ["orange-bleue", "L'Orange Bleue", ALL_GEAR], ["keepcool", "Keepcool", ALL_GEAR], ["on-air", "On Air", ALL_GEAR], ["neoness", "Neoness", ALL_GEAR], ["autre", "Autre enseigne", ALL_GEAR], ["communale", "Salle communale", SMALL], ["residence", "Résidence, hôtel, entreprise", ["halteres", "banc", "c-velo", "c-tapis"]], ["maison", "À la maison", ["halteres", "banc", "elastique"]], ["rien", "Sans matériel", []]].map(([id, name, gear]) => ({ id, name, gear }));
+export const newGym = (b = "autre") => { const x = BRANDS.find((q) => q.id === b); return { id: "g" + Date.now().toString(36), brand: b, name: x.name, gear: [...x.gear], db: { min: 2, step: 2, max: 40 }, machines: {} }; };
 export const EX = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
-const it = (id, sets, min, max, rest) => ({ id, sets, min: min || EX[id].min, max: max || EX[id].max, rest: rest || EX[id].rest, inc: EX[id].inc });
+const it = (id, sets, min, max, rest) => ({ id, sets, min: min || EX[id].min, max: max || EX[id].max, rest: rest || EX[id].rest });
 export const newItem = (id) => it(id, 3);
 export const DEFAULT_PROGRAM = [
   { id: "ua", name: "Upper A", items: [it("chest-press", 4), it("tirage-vertical", 4), it("dev-epaules-machine", 3), it("rowing-machine", 3), it("elev-poulie", 3), it("triceps-corde", 3), it("curl-poulie", 3)], cardio: { kind: "velo", min: 20 } },
@@ -62,4 +112,4 @@ export const DEFAULT_PROGRAM = [
   { id: "lb", name: "Lower B", items: [it("rdl-halteres", 3), it("presse-pieds-hauts", 4), it("leg-curl-allonge", 3), it("adducteurs", 3), it("abducteurs", 3), it("mollets-presse", 4), it("crunch-poulie", 3)], cardio: { kind: "velo", min: 20 } },
   { id: "hy", name: "Jour 5 libre", items: [it("dev-incline-machine", 3), it("rowing-poulie", 3), it("presse", 3, 12, 15), it("elev-machine", 3), it("pallof", 3)], cardio: { kind: "elliptique", min: 30 } },
 ];
-export const CARDIO = { velo: "Vélo", elliptique: "Elliptique", marche: "Marche inclinée" };
+export const CARDIO = { velo: "Vélo", elliptique: "Elliptique", marche: "Marche" };

@@ -8,7 +8,7 @@ test("Mifflin et masse maigre, calculés à la main", () => {
   near(E.bmrMifflin(H), 1200 + 1125 - 150 + 5);
   near(E.bmi(120, 180), 37.04, 0.01);
   near(E.leanMass(H), (9270 * 120) / (6680 + 216 * 37.037), 0.01); near(E.leanMass(H), 75.8, 0.1);
-  near(E.leanMass({ ...H, fatPct: 40 }), 72, 0.001);
+  near(E.leanMass({ ...H, body: { device: { pct: 40, kg: 120 } } }), 72, 0.001);
   near(E.bmrKatch(72), 1925.2, 0.01);
 });
 test("objectifs : les macros redonnent les kcal", () => {
