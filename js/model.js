@@ -8,7 +8,7 @@ export const today = () => E.dayKey();
 // Mémorise un résultat tant que les données n'ont pas changé
 let seen = -1,
   memo = new Map();
-const once = (k, f) => {
+export const once = (k, f) => {
   if (seen !== rev) {
     seen = rev;
     memo = new Map();

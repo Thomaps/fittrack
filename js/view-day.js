@@ -5,6 +5,7 @@ import * as F from "./foods.js";
 import * as scan from "./scan.js";
 import * as P from "./plus.js";
 import { kilo } from "./mascot.js";
+import * as Fun from "./fun.js";
 import { levelBar } from "./view-goals.js";
 import { $, esc, fmt, icon, info, field, rb, ring, bar, sheet, closeSheet, toast, dateFr, cap, uid, signed } from "./ui.js";
 export const V = { fill: [], date: E.dayKey(), slot: "r1", pick: null, pending: null, undo: null };
@@ -89,14 +90,14 @@ function simple() {
     full = t.p >= 0.9 * g.protein,
     mood = late ? "sleep" : ses || full ? "happy" : "open";
   return `${field(isT ? "Aujourd'hui" : cap(dateFr(E.keyTime(V.date), { weekday: "long", day: "numeric", month: "short" })), win, `${strip()}<div class="card hero"><div class="split"><button class="plain" data-a="info" data-k="kcal" aria-label="Voir le calcul de l'objectif">${ring(t.kcal, g.kcal, "Énergie")}</button><button class="plain prot" data-a="info" data-k="protein">${st.game ? kilo(mood, ses ? "lift" : "wave", S.rewards.item) : ""}<span>Protéines</span><b>${fmt(Math.abs(pl))}<small> g</small></b><em>${pl > 0 ? "à manger encore" : "au-dessus de l'objectif"}</em>${bar(t.p, g.protein, "p")}</button></div>${rest(d, g, t)}<p class="foot"><span>Glucides <b class="${t.c > g.carbs ? "bad" : ""}">${fmt(t.c)}</b> / ${fmt(g.carbs)} g</span><span>Lipides <b>${fmt(t.f)}</b> / ${fmt(g.fat)} g</span></p></div>`, "day")}
-  ${backupDue() && isT ? `<section class="card line" data-key="bk"><div><b>Sauvegarde de la semaine</b><small>${S.access ? `Au nom de ${esc(S.access.prenom)}, ` : ""}dans Fichiers ou iCloud</small></div><button class="pill" data-a="export">Enregistrer</button></section>` : ""}${lundi()}${st.game ? levelBar() : ""}${guide()}${slots(
+  ${backupDue() && isT ? `<section class="card line" data-key="bk"><div><b>Sauvegarde de la semaine</b><small>${S.access ? `Au nom de ${esc(S.access.prenom)}, ` : ""}dans Fichiers ou iCloud</small></div><button class="pill" data-a="export">Enregistrer</button></section>` : ""}${st.game && isT ? questCard(d, g, t) : ""}${lundi()}${st.game ? levelBar() : ""}${guide()}${slots(
     d,
   )
     .map((k) => slot(k, d))
     .join("")}${ex ? slot("ex", d) : `<button class="more" data-a="add" data-k="ex">${icon("plus")}Ajouter un extra</button>`}
   ${isT && canFill() ? `<button class="btn wide soft adds" data-a="fill">${icon("plus")}Compléter mes protéines</button>` : ""}
   ${weigh()}
-  <section class="card line" data-key="eau"><div><b>Eau</b><small>${fmt(d.water / 1000, 2)} sur ${fmt(wt / 1000, 2)} L</small></div><div class="wat">${rb("water", "minus", "Retirer 25 cl", `data-n="-250" ${d.water ? "" : "disabled"}`)}<button class="pill" data-a="water" data-n="250">${icon("plus")}25 cl</button></div></section>
+  <section class="card line" data-key="eau"><div><b>💧 Eau</b><small>${fmt(d.water / 1000, 2)} sur ${fmt(wt / 1000, 2)} L</small></div><div class="wat">${rb("water", "minus", "Retirer 25 cl", `data-n="-250" ${d.water ? "" : "disabled"}`)}<button class="pill" data-a="water" data-n="250">${icon("plus")}25 cl</button></div></section>
   ${drinks.length ? `<p class="hint bad">${fmt(E.sumItems(drinks).kcal)} kcal liquides : ${esc(drinks.map((x) => x.name).join(", "))}.</p>` : ""}`;
 }
 function weigh() {
@@ -144,9 +145,9 @@ function slot(k, d) {
       .sort((a, b) => (b.used || 0) - (a.used || 0))
       .slice(0, 6),
     y = at(day(E.addDays(V.date, -1)), k);
-  return `<section class="card meal" data-key="${k}"><div class="sh"><div><h2>${SLOT[k]}</h2><p>${it.length ? `${fmt(t.kcal)} kcal, ${fmt(t.p)} g de protéines` : ex ? "Facultatif" : S.settings.full ? "Rien pour l'instant" : first ? "Cherche, scanne ou photographie" : "Rien pour l'instant"}</p></div>${it.length ? rb("slotMenu", "more", `Options, ${SLOT[k]}`, `data-k="${k}"`) : ""}${it.length || S.settings.full || !first ? rb("add", "plus", `Ajouter un aliment, ${SLOT[k]}`, `data-k="${k}"`, "tint") : ""}</div>
-   ${it.map((i, n) => `<button class="row" data-a="editItem" data-k="${k}" data-n="${n}"><span><b>${esc(i.name)}</b><small>${i.g ? fmt(i.g) + " g, " : ""}${fmt(i.p, 1)} g prot.${i.est ? ` Estimé : ${fmt(i.lo)} à ${fmt(i.hi)} kcal` : ""}</small></span><span class="val">${fmt(i.kcal)}<small> kcal</small></span></button>`).join("")}
-   ${!it.length && !ex && (favs.length || y.length) ? `<div class="chips">${y.length ? `<button class="pill" data-a="yesterday" data-k="${k}">Comme hier</button>` : ""}${favs.map((f) => `<button class="pill" data-a="useFav" data-k="${k}" data-id="${esc(f.id)}">${esc(f.name)}</button>`).join("")}</div>` : ""}${!it.length && !S.settings.full && first ? `<button class="btn wide soft" data-a="add" data-k="${k}">${icon("plus")}Ajouter un aliment</button>` : ""}</section>`;
+  return `<section class="card meal" data-key="${k}"><div class="sh"><div><h2><span class="se">${Fun.SLOT_EMO[k]}</span>${SLOT[k]}</h2><p>${it.length ? `${fmt(t.kcal)} kcal, ${fmt(t.p)} g de protéines` : ex ? "Facultatif" : S.settings.full ? "Rien pour l'instant" : first ? "Cherche, scanne ou photographie" : "Rien pour l'instant"}</p></div>${it.length ? rb("slotMenu", "more", `Options, ${SLOT[k]}`, `data-k="${k}"`) : ""}${it.length || S.settings.full || !first ? rb("add", "plus", `Ajouter un aliment, ${SLOT[k]}`, `data-k="${k}"`, "tint") : ""}</div>
+   ${it.map((i, n) => `<button class="row" data-a="editItem" data-k="${k}" data-n="${n}"><i class="fe">${Fun.emo(i.name)}</i><span><b>${esc(i.name)}</b><small>${i.g ? fmt(i.g) + " g, " : ""}${fmt(i.p, 1)} g prot.${i.est ? ` Estimé : ${fmt(i.lo)} à ${fmt(i.hi)} kcal` : ""}</small></span><span class="val">${fmt(i.kcal)}<small> kcal</small></span></button>`).join("")}
+   ${!it.length && !ex && (favs.length || y.length) ? `<div class="chips">${y.length ? `<button class="pill" data-a="yesterday" data-k="${k}">Comme hier</button>` : ""}${favs.map((f) => `<button class="pill" data-a="useFav" data-k="${k}" data-id="${esc(f.id)}">${Fun.emo(f.name)} ${esc(f.name)}</button>`).join("")}</div>` : ""}${!it.length && !S.settings.full && first ? `<div class="two"><button class="btn soft" data-a="add" data-k="${k}">${icon("plus")}Ajouter</button>${S.settings.photoAI ? `<button class="btn soft" data-a="photo" data-k="${k}">📸 Photo</button>` : ""}</div>` : ""}</section>`;
 }
 // Compléter les protéines : aliments déjà mangés, puis classiques riches en protéines de la base Ciqual
 const CLASSIQUES = [
@@ -229,7 +230,7 @@ const dens = (p, k) => {
   return v === null ? "" : fmt(v, 1);
 };
 const hit = (f, n) =>
-  `<button class="row" data-a="pick" data-n="${n}"><span><b>${esc(f.name)}</b><small>${f.brand ? esc(f.brand) + ", " : ""}${fmt(f.kcal)} kcal et ${fmt(f.p, 1)} g prot. pour 100 g</small></span><span class="val">${S.settings.full ? `${dens(f.p, f.kcal)}<small> g/100 kcal</small>` : icon("plus")}</span></button>`;
+  `<button class="row" data-a="pick" data-n="${n}"><i class="fe">${Fun.emo(f.name)}</i><span><b>${esc(f.name)}</b><small>${f.brand ? esc(f.brand) + ", " : ""}${fmt(f.kcal)} kcal et ${fmt(f.p, 1)} g prot. pour 100 g</small></span><span class="val">${S.settings.full ? `${dens(f.p, f.kcal)}<small> g/100 kcal</small>` : icon("plus")}</span></button>`;
 let hits = [];
 export function results(q) {
   const el = $("#hits");
@@ -248,14 +249,41 @@ export function results(q) {
       r
         .map(
           (i, n) =>
-            `<div class="rec"><button class="row" data-a="pickRecent" data-n="${n}"><span><b>${esc(i.name)}</b><small>${fmt(i.g)} g, ${fmt(i.kcal)} kcal, ${fmt(i.p, 1)} g prot.</small></span></button><button class="rb tint" data-a="again" data-n="${n}" aria-label="Ajouter ${esc(i.name)}, même quantité">${icon("plus")}</button></div>`,
+            `<div class="rec"><button class="row" data-a="pickRecent" data-n="${n}"><i class="fe">${Fun.emo(i.name)}</i><span><b>${esc(i.name)}</b><small>${fmt(i.g)} g, ${fmt(i.kcal)} kcal, ${fmt(i.p, 1)} g prot.</small></span></button><button class="rb tint" data-a="again" data-n="${n}" aria-label="Ajouter ${esc(i.name)}, même quantité">${icon("plus")}</button></div>`,
         )
         .join("")
     : `<p class="hint">Écris le nom d'un aliment. La prochaine fois, tes aliments habituels seront ici, à ajouter en un toucher.</p>`;
 }
 const addTo = async (items) => {
+  const isT = V.date === M.today(),
+    g = M.goals(V.date),
+    before = M.dayTotals(day(V.date)).p,
+    st0 = isT && Fun.streak();
   await upd((d) => d.meals[V.slot].push(...items));
+  cheer(isT, g, before, st0);
 };
+// Fêtes : objectif de protéines franchi, série prolongée, quêtes toutes faites
+function cheer(isT, g, before, st0) {
+  if (!isT) return;
+  const d = day(V.date),
+    t = M.dayTotals(d),
+    q = Fun.quests(d, g, t);
+  if (q.every((x) => x.ok)) Fun.party("Journée parfaite : toutes les quêtes sont faites", "🏆");
+  else if (before < 0.9 * g.protein && t.p >= 0.9 * g.protein) Fun.party("Objectif de protéines atteint", "🥩");
+  else if (st0 && !st0.today) Fun.party(`Série de ${Fun.streak().n} jour${Fun.streak().n > 1 ? "s" : ""}`, "🔥");
+}
+function questCard(d, g, t) {
+  const q = Fun.quests(d, g, t),
+    st = Fun.streak(),
+    n = q.filter((x) => x.ok).length,
+    all = n === q.length;
+  return `<section class="card quests ${all ? "all" : ""}" data-key="q"><div class="sh"><div><h2>Quêtes du jour</h2><p>${all ? "Tout est fait ✨" : `${n} sur ${q.length}`}</p></div><span class="flame ${st.today ? "lit" : ""}" aria-label="Série de ${st.n} jours">🔥<b>${st.n}</b></span></div><p class="say">${Fun.say(d, g, t, st)}</p>${q
+    .map(
+      (x) =>
+        `<button class="q ${x.ok ? "ok" : ""} ${x.bad ? "bad" : ""}" ${x.ok || !x.a ? "disabled" : x.a}><i>${x.ok ? "✅" : x.e}</i><span><b>${x.label}</b>${bar(x.ok ? 1 : x.v, x.ok ? 1 : x.goal, "p")}</span><small>${x.ok ? (x.xp ? `+${x.xp} XP` : "Fait") : x.unit ? `${fmt(x.v, x.unit === "L" ? 1 : 0)}/${fmt(x.goal, x.unit === "L" ? 1 : 0)} ${x.unit}` : x.goal > 1 ? `${x.v}/${x.goal}` : x.bad ? "Raté" : x.xp ? `+${x.xp} XP` : ""}</small></button>`,
+    )
+    .join("")}</section>`;
+}
 const per100 = (i) => ({
   name: i.name,
   brand: i.brand,
@@ -375,10 +403,19 @@ export const actions = {
     upd((d) => {
       d.training = !M.isTraining(V.date);
     }),
-  water: (x) =>
-    upd((d) => {
+  water: async (x) => {
+    const isT = V.date === M.today(),
+      g = M.goals(V.date),
+      wt = E.waterTarget(S.settings.water, M.trainMin(V.date)),
+      w0 = day(V.date).water;
+    await upd((d) => {
       d.water = Math.max(0, d.water + +x.n);
-    }),
+    });
+    const d = day(V.date);
+    if (!isT || w0 >= wt || d.water < wt) return;
+    if (Fun.quests(d, g, M.dayTotals(d)).every((q) => q.ok)) Fun.party("Journée parfaite : toutes les quêtes sont faites", "🏆");
+    else Fun.party("Eau du jour bue", "💧");
+  },
   coffee: (x) =>
     upd((d) => {
       if (+x.n > 0) d.coffees.push(V.date === M.today() ? Date.now() : E.keyTime(V.date));
@@ -386,6 +423,7 @@ export const actions = {
     }),
   add: (x) => {
     V.slot = x.k;
+    if (x.today) V.date = M.today();
     sheet(
       SLOT[x.k],
       `<div class="search"><input id="q" data-i="search" type="search" placeholder="Poulet, œuf, courgette" aria-label="Chercher un aliment" autocomplete="off" autocorrect="off"></div><div class="three"><button class="btn" data-a="scan">${icon("scan")}Code-barres</button>${S.settings.photoAI ? `<button class="btn" data-a="photo">${icon("photo")}Photo</button>` : ""}<button class="btn" data-a="manual">${icon("pen")}Saisie libre</button></div><div id="hits"></div>`,
@@ -423,7 +461,9 @@ export const actions = {
     manual();
     return false;
   },
-  photo: () => {
+  photo: (x) => {
+    if (x.k) V.slot = x.k;
+    if (x.today) V.date = M.today();
     photo();
     return false;
   },

@@ -3220,3 +3220,165 @@ details[open] > summary .ic {
 .row.off {
   opacity: 0.5;
 }
+/* Ludique : quêtes du jour, série, émojis, fêtes */
+.quests .sh p {
+  font-variant-numeric: tabular-nums;
+}
+.flame {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 12px 6px 9px;
+  border-radius: 99px;
+  background: var(--sf2);
+  font-size: 20px;
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.flame b {
+  font-size: 17px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.flame.lit {
+  filter: none;
+  opacity: 1;
+  background: rgba(255, 150, 40, 0.2);
+  color: var(--en);
+}
+.say {
+  margin: 4px 0 10px;
+  padding: 10px 14px;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--tint);
+  color: var(--pri);
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.q {
+  display: grid;
+  grid-template-columns: 38px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 0;
+  border: 0;
+  border-top: 0.5px solid var(--ln);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.q:disabled {
+  opacity: 1;
+}
+.q > i {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--sf2);
+  font-style: normal;
+  font-size: 20px;
+}
+.q span b {
+  display: block;
+  font-weight: 600;
+  font-size: 15px;
+  margin-bottom: 5px;
+}
+.q small {
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.q.ok > i {
+  background: var(--okbg);
+}
+.q.ok small {
+  color: var(--ok);
+}
+.q.ok span b {
+  color: var(--mut);
+}
+.q.bad small {
+  color: var(--bad, #c0352b);
+}
+.q.ok > i,
+.flame.lit {
+  animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.quests.all {
+  box-shadow: inset 0 0 0 2px #ffd43b;
+}
+.fe {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--sf2);
+  font-style: normal;
+  font-size: 18px;
+}
+.row > .fe + span {
+  flex: 1;
+}
+.se {
+  margin-right: 6px;
+}
+#party {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  place-items: center;
+  pointer-events: none;
+}
+#party.on {
+  display: grid;
+}
+#party .conf {
+  top: 45%;
+}
+#party .pbox {
+  padding: 18px 26px;
+  border-radius: 26px;
+  background: var(--sf);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22);
+  text-align: center;
+  animation: pbox 1.8s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+#party .pbox b {
+  display: block;
+  font-size: 54px;
+  line-height: 1.1;
+}
+#party .pbox p {
+  margin: 6px 0 0;
+  font-weight: 700;
+  font-size: 17px;
+  max-width: 240px;
+}
+@keyframes pbox {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
