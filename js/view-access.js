@@ -1,5 +1,5 @@
 // Inscription et code personnel. Une fois le code reçu, l'app fonctionne hors ligne.
-import { ACCESS_URL } from "./config.js"; import { S, saveKv } from "./store.js"; import { $, esc, toast, confirmSheet, closeSheet, copy } from "./ui.js";
+import { ACCESS_URL } from "./config.js"; import { S, saveKv } from "./store.js"; import { kilo, plate } from "./mascot.js"; import { $, esc, toast, confirmSheet, closeSheet, copy } from "./ui.js";
 export const needAccess = () => !!ACCESS_URL && (!S.access || S.access.blocked);
 let mode = "new", note = "", sending = false;
 const MSG = { invitation: "Code d'invitation incorrect. Demande-le à la personne qui t'a donné le lien.", nom: "Écris ton prénom et ton nom en lettres uniquement.", existe: "Cette personne est déjà inscrite. Utilise ton code personnel, ou demande-le à la personne qui gère la liste.", code: "Code personnel inconnu. Vérifie les lettres et les chiffres.", attente: "Trop de demandes en ce moment. Réessaie dans quelques minutes.", bloque: "Cet accès a été retiré. Contacte la personne qui gère la liste.", reseau: "Pas de réponse. Il faut du réseau pour s'inscrire ; ensuite, l'app marche hors ligne." };
@@ -9,9 +9,9 @@ async function call(d) {
 }
 const fld = (i, l, o = "") => `<label for="${i}">${l}</label><input id="${i}" autocomplete="off" autocorrect="off" spellcheck="false" ${o}>`;
 export function gate() {
-  if (S.access && S.access.blocked) return `<div class="hello"><h1>Accès retiré</h1><p>${MSG.bloque} Tes données sont toujours sur ce téléphone.</p><button class="btn main wide" data-a="aRetry">Vérifier à nouveau</button><button class="btn wide" data-a="export">Sauvegarder mes données</button></div>`;
+  if (S.access && S.access.blocked) return `<div class="hello"><section class="field intro" data-key="field">${plate}${kilo("open", "wave")}<div><h1>Accès retiré</h1><p>${MSG.bloque} Tes données sont toujours sur ce téléphone.</p></div></section><button class="btn main wide" data-a="aRetry">Vérifier à nouveau</button><button class="btn wide" data-a="export">Sauvegarder mes données</button></div>`;
   const n = mode === "new";
-  return `<div class="hello"><h1>FitTrack</h1><p>${n ? "Inscris-toi pour recevoir ton code personnel." : "Entre le code reçu à l'inscription."}</p><div class="seg views"><button data-a="aMode" data-v="new" aria-pressed="${n}">Première fois</button><button data-a="aMode" data-v="code" aria-pressed="${!n}">J'ai un code</button></div>
+  return `<div class="hello"><section class="field intro" data-key="field">${plate}${kilo("open", "wave")}<div><h1>FitTrack</h1><p>${n ? "Inscris-toi pour recevoir ton code personnel." : "Entre le code reçu à l'inscription."}</p></div></section><div class="seg views"><button data-a="aMode" data-v="new" aria-pressed="${n}">Première fois</button><button data-a="aMode" data-v="code" aria-pressed="${!n}">J'ai un code</button></div>
   <form class="card" data-f="access" data-key="${mode}">${n ? fld("ai", "Code d'invitation", 'autocapitalize="characters"') + `<div class="grid2"><div>${fld("ap", "Prénom", 'autocapitalize="words" maxlength="40"')}</div><div>${fld("an", "Nom", 'autocapitalize="words" maxlength="40"')}</div></div>` : fld("ac", "Code personnel", 'autocapitalize="characters" placeholder="AB-012-K7QM"')}<p class="err">${esc(note)}</p><button class="btn main wide" ${sending ? "disabled" : ""}>${sending ? "Un instant…" : n ? "Recevoir mon code" : "Entrer"}</button></form>
   ${n ? `<p class="hint">Seuls ton prénom, ton nom, ton code et la date d'inscription sont enregistrés, dans une liste Google privée tenue par la personne qui gère FitTrack. Poids, repas et séances restent sur ton téléphone. Tu peux supprimer ton inscription dans les réglages.</p>` : ""}</div>`;
 }

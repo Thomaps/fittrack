@@ -1,8 +1,8 @@
 import * as E from "./engine.js"; import { S, day, put, list, del, saveKv } from "./store.js"; import * as M from "./model.js"; import * as F from "./foods.js"; import * as scan from "./scan.js";
-import { $, esc, fmt, icon, info, head, rb, ring, bar, sheet, closeSheet, toast, dateFr, cap, uid, signed } from "./ui.js";
+import { kilo } from "./mascot.js"; import { levelBar } from "./view-goals.js"; import { $, esc, fmt, icon, info, field, rb, ring, bar, sheet, closeSheet, toast, dateFr, cap, uid, signed } from "./ui.js";
 export const V = { date: E.dayKey(), slot: "r1", pick: null, pending: null, undo: null };
 const SLOT = { r1: "Repas 1", r2: "Repas 2", ex: "Extras" };
-const upd = (fn) => { const d = structuredClone(day(V.date)); fn(d); return put("days", d); };
+const upd = (fn) => { const d = structuredClone(day(V.date)); fn(d); d.pt = M.goals(V.date).protein; d.wt = E.waterTarget(S.settings.water, M.trainMin(V.date)); return put("days", d); };
 export const SCANNER_URL = "https://claude.ai/artifact/DC5F479jg45JU3Wv8wf4Fx";
 
 const WEEKS = 8;
@@ -22,9 +22,9 @@ function guide() {
 function simple() {
   const d = day(V.date), g = M.goals(V.date), t = M.dayTotals(d), isT = V.date === M.today(), pl = g.protein - t.p, wt = E.waterTarget(S.settings.water, M.trainMin(V.date)), drinks = M.hasDrink(d), st = S.settings, h = new Date().getHours();
   const win = st.windowOn && isT ? (h >= st.windowFrom && h < st.windowTo ? `Repas possibles jusqu'à ${st.windowTo} h` : `Prochain repas à ${st.windowFrom} h`) : "", ex = d.meals.ex.length || st.extras;
-  return `${head(isT ? "Aujourd'hui" : cap(dateFr(E.keyTime(V.date), { weekday: "long", day: "numeric", month: "short" })), win)}${strip()}${guide()}
-  <section class="card hero"><div class="split"><button class="plain" data-a="info" data-k="kcal" aria-label="Voir le calcul de l'objectif">${ring(t.kcal, g.kcal, "Énergie")}</button><button class="plain prot" data-a="info" data-k="protein"><span>Protéines</span><b>${fmt(Math.abs(pl))}<small> g</small></b><em>${pl > 0 ? "à manger encore" : "au-dessus de l'objectif"}</em>${bar(t.p, g.protein, "p")}</button></div><p class="foot"><span>Glucides <b class="${t.c > g.carbs ? "bad" : ""}">${fmt(t.c)}</b> / ${fmt(g.carbs)} g</span><span>Lipides <b>${fmt(t.f)}</b> / ${fmt(g.fat)} g</span></p></section>
-  ${slot("r1", d)}${slot("r2", d)}${ex ? slot("ex", d) : `<button class="more" data-a="add" data-k="ex">${icon("plus")}Ajouter un extra</button>`}
+  const ses = M.sessions().some((x) => x.date === V.date), late = isT && (h >= 22 || h < 6), full = t.p >= 0.9 * g.protein, mood = late ? "sleep" : ses || full ? "happy" : "open";
+  return `${field(isT ? "Aujourd'hui" : cap(dateFr(E.keyTime(V.date), { weekday: "long", day: "numeric", month: "short" })), win, `${strip()}<div class="hero"><div class="split"><button class="plain" data-a="info" data-k="kcal" aria-label="Voir le calcul de l'objectif">${ring(t.kcal, g.kcal, "Énergie")}</button><button class="plain prot" data-a="info" data-k="protein">${st.game ? kilo(mood, ses ? "lift" : "wave", S.rewards.item) : ""}<span>Protéines</span><b>${fmt(Math.abs(pl))}<small> g</small></b><em>${pl > 0 ? "à manger encore" : "au-dessus de l'objectif"}</em>${bar(t.p, g.protein, "p")}</button></div><p class="foot"><span>Glucides <b class="${t.c > g.carbs ? "bad" : ""}">${fmt(t.c)}</b> / ${fmt(g.carbs)} g</span><span>Lipides <b>${fmt(t.f)}</b> / ${fmt(g.fat)} g</span></p></div>`, "day")}
+  ${st.game ? levelBar() : ""}${guide()}${slot("r1", d)}${slot("r2", d)}${ex ? slot("ex", d) : `<button class="more" data-a="add" data-k="ex">${icon("plus")}Ajouter un extra</button>`}
   ${weigh()}
   <section class="card line" data-key="eau"><div><b>Eau</b><small>${fmt(d.water / 1000, 2)} sur ${fmt(wt / 1000, 2)} L</small></div><div class="wat">${rb("water", "minus", "Retirer 25 cl", `data-n="-250" ${d.water ? "" : "disabled"}`)}<button class="pill" data-a="water" data-n="250">${icon("plus")}25 cl</button></div></section>
   ${drinks.length ? `<p class="hint bad">${fmt(E.sumItems(drinks).kcal)} kcal liquides : ${esc(drinks.map((x) => x.name).join(", "))}.</p>` : ""}`;
@@ -37,7 +37,7 @@ export function render() {
   if (!S.settings.full) return simple();
   const d = day(V.date), g = M.goals(V.date), t = M.dayTotals(d), isT = V.date === M.today(), tr = M.isTraining(V.date), wt = E.waterTarget(S.settings.water, M.trainMin(V.date)), drinks = M.hasDrink(d), st = S.settings, late = d.coffees.some((c) => new Date(c).getHours() >= st.coffeeHour);
   const pl = g.protein - t.p, h = new Date().getHours(), win = st.windowOn && isT ? (h >= st.windowFrom && h < st.windowTo ? `Repas possibles jusqu'à ${st.windowTo} h` : `Prochain repas à ${st.windowFrom} h`) : "";
-  return `${head(isT ? "Aujourd'hui" : cap(dateFr(E.keyTime(V.date), { weekday: "long", day: "numeric", month: "short" })), win)}${strip()}
+  return `${field(isT ? "Aujourd'hui" : cap(dateFr(E.keyTime(V.date), { weekday: "long", day: "numeric", month: "short" })), win, strip())}
   <section class="card hero"><div class="split">${ring(t.kcal, g.kcal, "Énergie")}<div class="macs">${macro("Protéines", t.p, g.protein, "p", pl > 0 ? `${fmt(pl)} g restants` : "Objectif atteint", info("protein"))}${macro("Glucides", t.c, g.carbs, "c")}${macro("Lipides", t.f, g.fat, "f")}</div></div>
     <div class="foot"><button class="pill" data-a="dayType" aria-pressed="${tr}">${tr ? "Entraînement" : "Repos"}${icon("swap")}</button><span>${fmt(t.kcal)} / ${fmt(g.kcal)} kcal ${info("kcal")}</span></div></section>
   ${weigh()}

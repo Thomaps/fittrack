@@ -1,5 +1,5 @@
 // Relie les données stockées au moteur de calcul
-import * as E from "./engine.js"; import { S, list, day, rev } from "./store.js"; import { EX, GEAR } from "./catalog.js"; import { canDo } from "./gym.js";
+import * as E from "./engine.js"; import { S, list, day, rev } from "./store.js"; import { EX, GEAR } from "./catalog.js"; import { canDo } from "./gym.js"; import * as Rw from "./rewards.js";
 export const today = () => E.dayKey();
 // Mémorise un résultat tant que les données n'ont pas changé
 let seen = -1, memo = new Map();
@@ -64,6 +64,8 @@ export const alerts = () => once("a" + today(), () => {
 });
 
 // Texte à coller dans Claude : données exactes, calculées ici
+// Points et objectifs. pt et wt : cibles du jour, notées au moment de la saisie
+export const score = () => once("sc" + today(), () => { const p0 = goals().protein; return Rw.score({ perWeek: S.settings.perWeek, today: today(), weights: weights(), sessions: sessions().map((s) => ({ date: s.date, prs: (s.prs || []).length, lifted: lifted(s) })), days: list("days").map((d) => { const t = dayTotals(d); return { date: d.date, log: isComplete(d), protein: t.p >= 0.9 * (d.pt || p0), water: d.water >= (d.wt || S.settings.water) }; }) }); });
 export const gearNames = () => { const g = gym().gear; return Object.values(GEAR).flatMap((q) => Object.entries(q)).filter(([k]) => g.includes(k)).map(([, l]) => l); };
 export function claudeContext(weekly) {
   const g = goals(), p = person(), d = day(today()), tot = dayTotals(d), w = weights(), wk = week(E.weekStart(today())), n = (v, k = 0) => (v === null || v === undefined ? "non mesuré" : E.round(v, k).toString().replace(".", ","));

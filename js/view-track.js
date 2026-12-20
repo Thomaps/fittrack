@@ -1,10 +1,11 @@
 import * as E from "./engine.js"; import { S, put, list, del } from "./store.js"; import * as M from "./model.js"; import { EX, MUSCLES } from "./catalog.js";
-import { $, esc, fmt, icon, info, head, rb, bar, sheet, closeSheet, toast, dateFr, signed, chart, copy } from "./ui.js";
+import { $, esc, fmt, icon, info, field, rb, bar, sheet, closeSheet, toast, dateFr, signed, chart, copy } from "./ui.js";
 export const V = { seg: "poids", range: 90, ex: null, week: null };
 const PARTS = { waist: "Taille", chest: "Poitrine", shoulders: "Épaules", arm: "Bras", thigh: "Cuisse" };
 const short = (k) => dateFr(E.keyTime(k), { day: "numeric", month: "short" });
 const stat = (l, v) => `<div><dt>${l}</dt><dd>${v}</dd></div>`;
-export const render = () => `${head("Suivi")}<div class="seg views" role="group" aria-label="Vue">${[["poids", "Corps"], ["force", "Force"], ["bilan", "Bilan"]].map(([k, l]) => `<button data-a="seg" data-v="${k}" aria-pressed="${V.seg === k}">${l}</button>`).join("")}</div>${{ poids: body, force, bilan }[V.seg]()}`;
+const wt = () => { const t = M.trend(); if (!t.length) return ""; const n = t[t.length - 1].avg, d = n - t[0].kg; return `<div class="bigw"><p class="num">${fmt(n, 1)}<small> kg</small></p><p>${t.length > 1 ? `${signed(d) || "0"} kg depuis le ${short(t[0].date)}` : "Ton point de départ"}</p></div>`; };
+export const render = () => `${field("Suivi", "", `${wt()}<div class="seg views" role="group" aria-label="Vue">${[["poids", "Corps"], ["force", "Force"], ["bilan", "Bilan"]].map(([k, l]) => `<button data-a="seg" data-v="${k}" aria-pressed="${V.seg === k}">${l}</button>`).join("")}</div>`)}${{ poids: body, force, bilan }[V.seg]()}`;
 function body() {
   const tr = M.trend(), from = V.range ? E.addDays(M.today(), -V.range) : "0", w = tr.filter((x) => x.date >= from), rate = E.weeklyRate(M.weights(), M.today()), tgt = S.profile.targetKg, now = tr.length ? tr[tr.length - 1].avg : null, ms = list("measures").sort((a, b) => (a.date < b.date ? 1 : -1));
   return `<section class="card" data-key="kg"><div class="sh"><div><h2>Poids ${info("avg")}</h2><p>Moyenne sur 7 jours</p></div></div>${w.length > 1 ? `${chart("cw", { line: w.map((x) => ({ x: E.keyTime(x.date), y: x.avg })), dots: w.map((x) => ({ x: E.keyTime(x.date), y: x.kg })), unit: "kg", aria: "Courbe du poids moyen sur 7 jours" })}<div class="seg">${[[30, "30 j"], [90, "90 j"], [365, "1 an"], [0, "Tout"]].map(([v, l]) => `<button data-a="range" data-v="${v}" aria-pressed="${V.range === v}">${l}</button>`).join("")}</div>` : `<p class="hint">La courbe apparaît à partir de deux pesées, à saisir dans l'onglet Jour.</p>`}

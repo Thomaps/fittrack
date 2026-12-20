@@ -1,6 +1,6 @@
 // Choix de la salle, réglages par machine et morphologie. Mêmes écrans à l'inscription et dans les réglages.
 import * as E from "./engine.js"; import { S, saveKv } from "./store.js"; import * as M from "./model.js"; import { EX, GEAR, BRANDS, newGym } from "./catalog.js"; import { adaptProgram } from "./gym.js"; import { refresh } from "./view-session.js";
-import { $, esc, fmt, icon, rb, sheet, closeSheet, toast, confirmSheet, dateFr } from "./ui.js";
+import { kilo, plate } from "./mascot.js"; import { $, esc, fmt, icon, rb, sheet, closeSheet, toast, confirmSheet, dateFr } from "./ui.js";
 export const BODY_URL = "https://claude.ai/artifact/NSRkVxeqUwhR6e3KX4WGyY";
 const dec = (v) => (v === null || v === undefined ? "" : String(v).replace(".", ","));
 const fld = (id, l, v, ph = "", i = "") => `<div><label for="${id}">${l}</label><input id="${id}" inputmode="decimal" autocomplete="off" ${i} value="${dec(v)}" placeholder="${ph}"></div>`;
@@ -62,11 +62,11 @@ const paste = async (t) => { try { const v = parseBody(t), r = await setBody("ph
 
 let B = null;
 export function step() {
-  if (S.settings.setup === "gym") { if (!D) { D = newGym("basic-fit"); isNew = true; } return `<div class="hello"><p class="stepn">Étape 2 sur 3</p><h1>Ta salle</h1><p>Ton programme s'adapte au matériel disponible.</p><section class="card">${gymForm()}</section></div>`; }
+  if (S.settings.setup === "gym") { if (!D) { D = newGym("basic-fit"); isNew = true; } return `<div class="hello"><section class="field intro" data-key="field">${plate}${kilo("open", "wave")}<div><p class="stepn">Étape 2 sur 3</p><h1>Ta salle</h1><p>Ton programme s'adapte au matériel disponible.</p></div></section><section class="card">${gymForm()}</section></div>`; }
   const b = S.profile.body || {}, g = M.goals(), has = Object.keys(b).length > 0, f = S.profile.sex === "F";
   const form = B === "photo" ? `<section class="card" data-key="bp"><h2>Ta photo</h2><ol class="steps"><li>Prends-la dans Claude, en tenue de sport près du corps. Elle part chez Claude pour l'analyse.<a class="btn wide" href="${BODY_URL}" target="_blank" rel="noopener">${icon("photo")}Ouvrir Scan morphologie</a></li><li>Touche Copier pour FitTrack, puis reviens ici.<button type="button" class="btn main wide" data-a="bPaste">Coller le résultat</button></li></ol><details><summary>Le bouton Coller ne marche pas${icon("down")}</summary><textarea id="btxt" rows="3" aria-label="Résultat à coller"></textarea><button type="button" class="btn wide" data-a="bPasteTxt">Lire ce texte</button></details></section>`
     : B === "tape" ? `<section class="card" data-key="bt"><h2>Tes mesures</h2><p class="hint">${f ? "Taille au plus étroit, hanches au plus large" : "Taille au niveau du nombril"}, cou juste sous la pomme d'Adam, sans serrer.</p><form data-f="tape"><div class="grid3">${fld("tn", "Cou (cm)", (b.tape || {}).neck)}${fld("tw", "Taille (cm)", (b.tape || {}).waist)}${f ? fld("th", "Hanches (cm)", (b.tape || {}).hip) : ""}</div><button class="btn main wide">Calculer</button></form></section>` : "";
-  return `<div class="hello"><p class="stepn">Étape 3 sur 3</p><h1>Ta morphologie</h1><p>Facultatif, pour affiner tes objectifs. Tu pourras le faire plus tard.</p>
+  return `<div class="hello"><section class="field intro" data-key="field">${plate}${kilo("happy", "wave")}<div><p class="stepn">Étape 3 sur 3</p><h1>Ta morphologie</h1><p>Facultatif, pour affiner tes objectifs.</p></div></section>
   <div class="choice"><button class="card" data-a="bPick" data-v="photo" aria-pressed="${B === "photo"}">${icon("photo")}<b>Une photo</b><small>${b.photo ? `${fmt(b.photo.lo)} à ${fmt(b.photo.hi)} % de masse grasse` : "Estimation à l'œil, avec Claude"}</small></button><button class="card" data-a="bPick" data-v="tape" aria-pressed="${B === "tape"}">${icon("scale")}<b>Un mètre ruban</b><small>${b.tape ? `${fmt(b.tape.pct, 1)} % de masse grasse` : "Plus précis, 1 minute"}</small></button></div>${form}
   <section class="card" data-key="obj"><p class="lead">Ton objectif par jour</p><p class="num">${fmt(g.kcal)}<small> kcal</small></p><p class="num2">${fmt(g.protein)} g de protéines</p><p class="hint">L'app l'ajuste à ta dépense réelle après environ 3 semaines.</p><button class="btn main wide" data-a="setupEnd">${has ? "C'est parti" : "Passer et commencer"}</button></section></div>`;
 }

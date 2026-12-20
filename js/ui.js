@@ -1,5 +1,5 @@
 // Composants partagés : une seule source pour les icônes, jauges, feuilles et graphiques
-import { morph } from "./morph.js";
+import { morph } from "./morph.js"; import { plate } from "./mascot.js";
 export const $ = (s, r = document) => r.querySelector(s);
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const NF = [0, 1, 2].map((d) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: d })), DF = {};
@@ -15,11 +15,14 @@ const P = {
   left: '<path d="M14.500 6l-6 6 6 6"/>', right: '<path d="M9.500 6l6 6-6 6"/>', up: '<path d="M6 14.500l6-6 6 6"/>', down: '<path d="M6 9.500l6 6 6-6"/>', swap: '<path d="M5 9h13l-3.500-3.500M19 15H6l3.500 3.500"/>', more: '<circle cx="6" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="18" cy="12" r=".9"/>',
   jour: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.600"/>', seance: '<path d="M7.500 7v10M16.500 7v10M4.500 9.500v5M19.500 9.500v5M7.500 12h9"/>', suivi: '<path d="M4.500 16.500l4.500-5 3.500 3 7-8M15.500 6.500h4v4"/>',
   scan: '<path d="M4.500 8.500v-4h4M19.500 8.500v-4h-4M4.500 15.500v4h4M19.500 15.500v4h-4M8.500 9v6M12 9v6M15.500 9v6"/>', photo: '<path d="M4 8.500h3.500L9 6h6l1.500 2.500H20v10H4z"/><circle cx="12" cy="13" r="3"/>', pen: '<path d="M5 19l1-4L15.500 5.500l3 3L9 18z"/>', trash: '<path d="M5.500 7.500h13M9.500 7.500v-2.500h5v2.500M7 7.500l.8 11.500h8.400l.8-11.500"/>',
-  drop: '<path d="M12 4c3.500 4.300 5.500 7 5.500 9.800a5.500 5.500 0 01-11 0C6.500 11 8.500 8.300 12 4z"/>', cup: '<path d="M5.500 9h10.500v5a5 5 0 01-5 5h-.5a5 5 0 01-5-5zM16 10.500h1.500a2.200 2.200 0 010 4.500H16M9 4.500v1.500M12.500 4.500v1.500"/>', scale: '<rect x="4.500" y="5" width="15" height="14.500" rx="3.500"/><path d="M8.500 11a4.500 4.500 0 017 0M12 11l1.200-2"/>', play: '<path d="M9 6.500l8 5.500-8 5.500z"/>',
+  drop: '<path d="M12 4c3.500 4.300 5.500 7 5.500 9.800a5.500 5.500 0 01-11 0C6.500 11 8.500 8.300 12 4z"/>', cup: '<path d="M5.500 9h10.500v5a5 5 0 01-5 5h-.5a5 5 0 01-5-5zM16 10.500h1.500a2.200 2.200 0 010 4.500H16M9 4.500v1.500M12.500 4.500v1.500"/>', star: '<path d="M12 4.500l2.300 4.800 5.200.7-3.800 3.700.9 5.200L12 16.400l-4.600 2.500.9-5.200L4.500 10l5.200-.7z"/>', lock: '<rect x="6" y="10.500" width="12" height="9" rx="2.500"/><path d="M8.500 10.500V8a3.500 3.500 0 017 0v2.500"/>', objectifs: '<rect x="5" y="10" width="14" height="9.500" rx="2"/><path d="M4 10h16M12 10v9.500M12 10C8 10 6.500 8 7.500 6S11.500 6 12 10c.5-4 3.500-6 4.500-4S16 10 12 10z"/>', scale: '<rect x="4.500" y="5" width="15" height="14.500" rx="3.500"/><path d="M8.500 11a4.500 4.500 0 017 0M12 11l1.200-2"/>', play: '<path d="M9 6.500l8 5.500-8 5.500z"/>',
 };
 export const icon = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 export const info = (k) => `<button class="info" data-a="info" data-k="${k}" aria-label="Voir le calcul">?</button>`;
-export const head = (t, sub = "") => `<header class="top"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ""}</div><button class="rb" data-a="settings" aria-label="Réglages">${icon("gear")}</button></header>`;
+// En-tête : un grand aplat de couleur qui porte le titre et l'essentiel de l'écran
+export const field = (t, sub = "", inner = "", cls = "") => `<section class="field ${cls}" data-key="field">${plate}${top(t, sub)}${inner}</section>`;
+export const head = (t, sub = "") => field(t, sub);
+const top = (t, sub = "") => `<header class="top"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ""}</div><button class="rb" data-a="settings" aria-label="Réglages">${icon("gear")}</button></header>`;
 // Actions rondes : même forme partout
 export const rb = (a, ic, label, data = "", cls = "") => `<button class="rb ${cls}" data-a="${a}" ${data} aria-label="${esc(label)}">${icon(ic)}</button>`;
 
