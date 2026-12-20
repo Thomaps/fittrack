@@ -50,8 +50,8 @@ export function makeProgram({ days = 4, minutes = 60, level = "", avoid = [], ge
     for (const pats of SLOTS[kind]) {
       // le plus stable d'abord ; la variante B ou C prend le suivant quand il existe
       const c = EXERCISES.filter((e) => pats.includes(e.m) && canDo(e.id, gear) && !e.j.some((j) => avoid.includes(j)) && !used.has(e.id)).sort((a, b) => RANK[b.eq] - RANK[a.eq] || pats.indexOf(a.m) - pats.indexOf(b.m));
-      if (!c.length) continue; const e = c[Math.min(v, c.length - 1)], sets = deb ? (items.length < 3 ? 3 : 2) : items.length < 2 ? 4 : 3, m = (sets * (45 + e.rest)) / 60;
-      if (items.length >= 3 && t + m > budget) break; used.add(e.id); items.push({ id: e.id, sets, min: e.min, max: e.max, rest: e.rest }); t += m;
+      if (!c.length) continue; const e = c[Math.min(v, c.length - 1)], sets = deb ? (items.length < 3 ? 3 : 2) : items.length < 2 && minutes >= 75 ? 4 : 3, m = (sets * (45 + e.rest)) / 60;
+      if (items.length >= 3 && t + m > budget + 3) break; used.add(e.id); items.push({ id: e.id, sets, min: e.min, max: e.max, rest: e.rest }); t += m;
     }
     return { id: "p" + d, name, items, ...(cardio && kinds.length ? { cardio: { kind: kinds[d % kinds.length], min: cardio } } : {}) };
   });

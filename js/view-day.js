@@ -64,10 +64,11 @@ async function fillSheet() {
   const s = P.fill([...mine, ...base].filter((f) => f && !seen.has(f.name) && seen.add(f.name)), l).slice(0, 8); V.fill = s; const k = slots(day(V.date)).find((q) => !at(day(V.date), q).length) || slots(day(V.date)).pop(); V.slot = k;
   sheet("Compléter mes protéines", `<p class="hint">Il reste ${fmt(l.p)} g de protéines et ${fmt(Math.max(0, l.kcal))} kcal. Chaque portion tient dans ce reste, glucides compris. Ajout au ${SLOT[k].toLowerCase()}.</p>${s.length ? s.map((x, n) => `<button class="row" data-a="fillAdd" data-n="${n}"><span><b>${esc(x.f.name)}</b><small>${fmt(x.g)} g : ${fmt(x.p)} g de protéines, ${fmt(x.kcal)} kcal</small></span>${icon("plus")}</button>`).join("") : `<p class="hint">Aucun aliment ne tient dans le reste du jour. Les calories sont presque toutes utilisées.</p>`}`);
 }
+export const nextSlot = () => { const d = day(M.today()); return slots(d).find((k) => !at(d, k).length) || "ex"; };
 // Ce qu'il reste pour les repas encore vides
 function rest(d, g, t) {
   const e = slots(d).filter((k) => !at(d, k).length), k = g.kcal - t.kcal, p = Math.max(0, g.protein - t.p); if (!e.length || k < 50) return k < 0 ? `<p class="nm">${fmt(-k)} kcal au-dessus de l'objectif du jour.</p>` : "";
-  return `<p class="nm">${e.length === 1 ? `Pour le ${SLOT[e[0]].toLowerCase()}` : `Pour chacun des ${e.length} repas restants`} : <b>${fmt(Math.round(k / e.length / 10) * 10)} kcal</b>, dont ${fmt(Math.round(p / e.length))} g de protéines.</p>`;
+  return `<p class="nm">${e.length === 1 ? `Pour le ${SLOT[e[0]].toLowerCase()} : <b>${fmt(k)} kcal</b>, dont ${fmt(p)} g de protéines.` : `Pour chacun des ${e.length} repas restants : environ <b>${fmt(Math.round(k / e.length / 10) * 10)} kcal</b>, dont ${fmt(Math.round(p / e.length))} g de protéines.`}</p>`;
 }
 // Bilan du lundi : la semaine passée en une carte, jusqu'à ce qu'on la ferme
 function lundi() {
@@ -121,7 +122,7 @@ export const actions = {
   delItem: async () => { await upd((d) => d.meals[V.slot].splice(V.pick.edit, 1)); closeSheet(); },
   slotMenu: (x) => { V.slot = x.k; sheet(SLOT[x.k], `<form data-f="fav"><label for="fn">Enregistrer comme repas type</label><div class="inline"><input id="fn" autocomplete="off" placeholder="Nom du repas"><button class="btn main">Enregistrer</button></div></form><button class="btn wide" data-a="clearSlot">Vider ce repas</button>${list("favs").length ? `<h3>Repas types</h3>${list("favs").map((f) => `<div class="rec"><button class="row" data-a="useFav" data-k="${x.k}" data-id="${esc(f.id)}"><span><b>${esc(f.name)}</b><small>${fmt(E.sumItems(f.items).kcal)} kcal, ${fmt(E.sumItems(f.items).p)} g prot. Toucher pour ajouter.</small></span></button><button class="rb" data-a="delFav" data-id="${esc(f.id)}" aria-label="Supprimer ${esc(f.name)}">${icon("trash")}</button></div>`).join("")}` : ""}`); return false; },
   clearSlot: async () => { await upd((d) => { d.meals[V.slot] = []; }); closeSheet(); }, delFav: async (x) => { await del("favs", x.id); closeSheet(); toast("Repas type supprimé"); },
-  useFav: async (x) => { V.slot = x.k; const f = S.favs[x.id]; await addTo(structuredClone(f.items)); await put("favs", { ...f, used: (f.used || 0) + 1 }); closeSheet(); toast("Ajouté : " + f.name); },
+  useFav: async (x) => { if (x.today) V.date = M.today(); V.slot = x.k; const f = S.favs[x.id]; await addTo(structuredClone(f.items)); await put("favs", { ...f, used: (f.used || 0) + 1 }); closeSheet(); toast("Ajouté : " + f.name); },
   yesterday: async (x) => { V.slot = x.k; await addTo(structuredClone(at(day(E.addDays(V.date, -1)), x.k))); },
 };
 export const forms = {
