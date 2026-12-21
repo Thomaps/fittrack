@@ -354,7 +354,7 @@ export function reviewBody() {
     t = E.sumItems(p.items),
     lo = p.items.reduce((a, i) => a + i.lo, 0),
     hi = p.items.reduce((a, i) => a + i.hi, 0);
-  return `<div class="revbox"><p class="hint">Estimation à partir d'une photo ou d'un texte. Corrige les quantités qui te semblent fausses.</p><p class="num">${fmt(t.kcal)}<small> kcal, entre ${fmt(lo)} et ${fmt(hi)}</small></p><p class="hint">Protéines ${fmt(t.p)} g, glucides ${fmt(t.c)} g, lipides ${fmt(t.f)} g</p><form data-f="review">${p.items.map((i, n) => `<div class="rev"><label for="rv${n}"><b>${esc(i.name)}</b><small>${fmt(i.kcal)} kcal</small></label><div class="unit"><input id="rv${n}" data-i="rev" data-n="${n}" inputmode="decimal" value="${fmt(i.g).replace(/\s/g, "")}"><span>g</span></div><button type="button" class="rb" data-a="revDel" data-n="${n}" aria-label="Retirer ${esc(i.name)}">${icon("close")}</button></div>`).join("")}<button class="btn main wide">Valider et ajouter au ${SLOT[V.slot].toLowerCase()}</button></form></div>`;
+  return `<div class="revbox"><p class="hint">${p.inconnus ? "Calcul de l'app sur la table Ciqual. Les quantités marquées « portion supposée » sont à vérifier." : "Estimation à partir d'une photo. Corrige les quantités qui te semblent fausses."}</p><p class="num">${fmt(t.kcal)}<small> kcal, entre ${fmt(lo)} et ${fmt(hi)}</small></p><p class="hint">Protéines ${fmt(t.p)} g, glucides ${fmt(t.c)} g, lipides ${fmt(t.f)} g</p><form data-f="review">${p.items.map((i, n) => `<div class="rev"><i class="fe">${Fun.emo(i.name)}</i><label for="rv${n}"><b>${esc(i.name)}</b><small>${fmt(i.kcal)} kcal${i.guess ? " · portion supposée" : ""}</small></label><div class="unit"><input id="rv${n}" data-i="rev" data-n="${n}" inputmode="decimal" value="${fmt(i.g).replace(/\s/g, "")}"><span>g</span></div><button type="button" class="rb" data-a="revDel" data-n="${n}" aria-label="Retirer ${esc(i.name)}">${icon("close")}</button></div>`).join("")}${p.inconnus && p.inconnus.length ? `<p class="hint bad">Pas reconnu : ${esc(p.inconnus.join(", "))}. Ajoute-le avec la recherche.</p>` : ""}<button class="btn main wide">Valider et ajouter au ${SLOT[V.slot].toLowerCase()}</button></form></div>`;
 }
 function review() {
   V.perr = "";
@@ -709,7 +709,8 @@ export const inputs = {
         `<div class="busy"><i class="spin"></i><p>Analyse de ta photo…</p><p class="hint">La photo n'est gardée nulle part.</p></div>`,
       );
     try {
-      paste(await Snap.analyser(file));
+      paste(await Snap.analyser(file, V.inline ? V.pnote : ""));
+      V.pnote = "";
     } catch (e) {
       if (V.inline) V.perr = e.message;
       else photo(e.message);
@@ -731,6 +732,7 @@ export const inputs = {
       s = (f) => V.pending.items.reduce((a, q) => a + q[f], 0);
     const box = el.closest(".revbox");
     box.querySelector(".num").innerHTML = `${fmt(t.kcal)}<small> kcal, entre ${fmt(s("lo"))} et ${fmt(s("hi"))}</small>`;
+    i.guess = false;
     el.closest(".rev").querySelector("small").textContent = fmt(i.kcal) + " kcal";
     box.querySelector(".num + .hint").textContent = `Protéines ${fmt(t.p)} g, glucides ${fmt(t.c)} g, lipides ${fmt(t.f)} g`;
   },

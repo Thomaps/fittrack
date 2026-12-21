@@ -59,10 +59,10 @@ async function appel(chemin, corps) {
   }
 }
 
-export async function analyser(file) {
+export async function analyser(file, note = "") {
   let image = await reduire(file);
   try {
-    return await appel("/repas", { image });
+    return await appel("/repas", { image, note: String(note || "").slice(0, 200) });
   } finally {
     image = null;
   }

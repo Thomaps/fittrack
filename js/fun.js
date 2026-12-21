@@ -23,7 +23,7 @@ const FOOD = [
   [/burger|hamburger/, "🍔"],
   [/pizza/, "🍕"],
   [/kebab|tacos|wrap|burrito/, "🌯"],
-  [/[œo]uf|omelette/, "🥚"],
+  [/oeuf|œuf|omelette/, "🥚"],
   [/skyr|yaourt|yogourt|fromage blanc|faisselle|petit.suisse/, "🥛"],
   [/lait/, "🥛"],
   [/fromage|emmental|comt[ée]|mozzarella|feta|parmesan|camembert|ch[èe]vre|raclette/, "🧀"],

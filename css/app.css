@@ -3423,3 +3423,44 @@ details[open] > summary .ic {
 html.atop {
   background: var(--field);
 }
+.modes {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.modes button {
+  flex: 1;
+  white-space: nowrap;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--sf2);
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  font-size: 15px;
+}
+.modes button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--pri);
+  box-shadow: inset 0 0 0 1.5px var(--pri);
+}
+#desc,
+#pnote {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--sf2);
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  resize: vertical;
+}
+.rev {
+  grid-template-columns: 34px 1fr 96px 38px;
+}

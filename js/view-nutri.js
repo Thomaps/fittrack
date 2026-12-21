@@ -4,27 +4,35 @@ import { S, list, del } from "./store.js";
 import * as M from "./model.js";
 import { nextSlot, V, reviewBody, shortcutUrl, SCANNER_URL, shotBtn } from "./view-day.js";
 import { emo } from "./fun.js";
-import { esc, fmt, icon, info, field, rb, bar, dateFr, toast, copy } from "./ui.js";
+import { decrire } from "./describe.js";
+import { $, esc, fmt, icon, info, field, rb, bar, dateFr, toast, copy } from "./ui.js";
 // Photo du repas : tout se passe ici, de la prise de vue à l'ajout
 let pick = null;
 const NAMES = { r1: "Repas 1", r2: "Repas 2", r3: "Repas 3", r4: "Repas 4", r5: "Repas 5", ex: "Extras" };
+let mode = null,
+  draft = "";
 function snap(next) {
   const st = S.settings,
     k = pick || next,
-    ks = [...["r1", "r2", "r3", "r4", "r5"].slice(0, st.meals), "ex"];
-  if (!st.photoAI)
-    return `<section class="card snap" data-key="snap"><button class="btn main wide" data-a="add" data-today="1" data-k="${k}">🔎 Ajouter un aliment</button></section>`;
-  const sc = st.photoVia === "raccourci",
-    srv = st.photoVia === "serveur";
-  return `<section class="card snap" data-key="snap"><div class="sh"><div><h2>📸 Photo du repas</h2><p>${srv ? "Analyse par ton serveur FitTrack" : sc ? "Analyse par Apple Intelligence" : "Analyse par Claude, sur ton abonnement"}</p></div></div><div class="seg">${ks.map((q) => `<button data-a="nPick" data-k="${q}" aria-pressed="${q === k}">${st.meals > 3 ? NAMES[q].replace("Repas ", "R") : NAMES[q]}</button>`).join("")}</div>${
-    V.pending && V.inline
-      ? `${reviewBody()}<button class="btn wide" data-a="nRevOff">Annuler</button>`
-      : V.busy && V.inline
-        ? `<div class="busy"><i class="spin"></i><p>Analyse de ta photo…</p><p class="hint">Quelques secondes. La photo n'est gardée nulle part.</p></div>`
-        : srv
-          ? `${shotBtn(k, "main wide", "📸 Prendre la photo", true)}${V.perr ? `<p class="hint bad">${esc(V.perr)}</p>` : ""}<p class="hint">La photo est réduite sur ton téléphone, part chiffrée vers ton serveur, est analysée puis oubliée. Tu vérifies les quantités avant d'ajouter.</p>`
-          : `<div class="two"><a class="btn main" href="${sc ? shortcutUrl() : SCANNER_URL}" ${sc ? "" : 'target="_blank" rel="noopener"'}>📸 Prendre la photo</a><button class="btn soft" data-a="pasteAi" data-inline="1" data-k="${k}">📋 Coller</button></div>${V.perr ? `<p class="hint bad">${esc(V.perr)}</p>` : ""}<p class="hint">${sc ? "Le raccourci prend la photo, l'analyse et copie le résultat. Reviens ici et touche Coller." : "La page Claude prend la photo et l'analyse. Touche Copier pour FitTrack, reviens ici et touche Coller."} La photo n'est gardée nulle part : seul le résultat écrit reste.</p><details><summary>Le bouton Coller ne marche pas</summary><textarea id="ptxt" rows="4" aria-label="Résultat à coller" placeholder="Colle le résultat ici"></textarea><button class="btn wide" data-a="pasteTxt" data-inline="1">Lire ce texte</button></details>`
-  }<button class="btn wide" data-a="add" data-today="1" data-k="${k}">🔎 Chercher un aliment à la place</button></section>`;
+    ks = [...["r1", "r2", "r3", "r4", "r5"].slice(0, st.meals), "ex"],
+    m = mode || (st.photoAI ? "photo" : "texte"),
+    sc = st.photoVia === "raccourci",
+    srv = st.photoVia === "serveur",
+    err = V.perr ? `<p class="hint bad">${esc(V.perr)}</p>` : "";
+  const tabs = [...(st.photoAI ? [["photo", "📸 Photo"]] : []), ["texte", "✍️ Décrire"], ["chercher", "🔎 Chercher"]];
+  let body;
+  if (V.pending && V.inline) body = `${reviewBody()}<button class="btn wide" data-a="nRevOff">Annuler</button>`;
+  else if (V.busy && V.inline)
+    body = `<div class="busy"><i class="spin"></i><p>Analyse de ta photo…</p><p class="hint">Quelques secondes. La photo n'est gardée nulle part.</p></div>`;
+  else if (m === "texte")
+    body = `<form data-f="describe"><textarea id="desc" data-i="draft" rows="3" aria-label="Description du repas" placeholder="200 g de poulet, 150 g de riz, 1 c. à soupe d'huile d'olive, un yaourt">${esc(draft)}</textarea>${err}<button class="btn main wide">Calculer les calories</button></form><p class="hint">Écris ou dicte avec le micro du clavier 🎙️. Sépare les aliments par des virgules. Sans quantité, l'app prend une portion courante et te le signale. Le calcul se fait sur ton téléphone avec la table Ciqual, sans réseau.</p>`;
+  else if (m === "chercher")
+    body = `<button class="btn main wide" data-a="add" data-today="1" data-k="${k}">🔎 Chercher un aliment</button><p class="hint">Recherche dans la table Ciqual, tes favoris et le code-barres.</p>`;
+  else if (srv)
+    body = `<input id="pnote" data-i="pnote" maxlength="200" autocomplete="off" placeholder="Une précision ? (cuit à l'huile, sans sauce…)" aria-label="Précision sur le repas" value="${esc(V.pnote || "")}">${shotBtn(k, "main wide", "📸 Prendre la photo", true)}${err}<p class="hint">La photo est réduite sur ton téléphone, part chiffrée vers ton serveur, est analysée puis oubliée. Tu vérifies les quantités avant d'ajouter.</p>`;
+  else
+    body = `<div class="two"><a class="btn main" href="${sc ? shortcutUrl() : SCANNER_URL}" ${sc ? "" : 'target="_blank" rel="noopener"'}>📸 Prendre la photo</a><button class="btn soft" data-a="pasteAi" data-inline="1" data-k="${k}">📋 Coller</button></div>${err}<p class="hint">${sc ? "Le raccourci prend la photo, l'analyse et copie le résultat. Reviens ici et touche Coller." : "La page Claude prend la photo et l'analyse. Touche Copier pour FitTrack, reviens ici et touche Coller."} La photo n'est gardée nulle part : seul le résultat écrit reste.</p><details><summary>Le bouton Coller ne marche pas</summary><textarea id="ptxt" rows="4" aria-label="Résultat à coller" placeholder="Colle le résultat ici"></textarea><button class="btn wide" data-a="pasteTxt" data-inline="1">Lire ce texte</button></details>`;
+  return `<section class="card snap" data-key="snap"><div class="sh"><div><h2>Ajouter un repas</h2><p>${NAMES[k]}, aujourd'hui</p></div></div><div class="seg">${ks.map((q) => `<button data-a="nPick" data-k="${q}" aria-pressed="${q === k}">${st.meals > 3 ? NAMES[q].replace("Repas ", "R") : NAMES[q]}</button>`).join("")}</div>${V.pending && V.inline ? "" : `<div class="modes">${tabs.map(([q, l]) => `<button data-a="nMode" data-v="${q}" aria-pressed="${q === m}">${l}</button>`).join("")}</div>`}${body}</section>`;
 }
 const D = 7,
   short = (k) => dateFr(E.keyTime(k), { weekday: "narrow" });
@@ -98,7 +106,34 @@ export function render() {
     .join("")}</section>
   <section class="card" data-key="shop"><div class="sh"><div><h2>Liste de courses</h2><p>Pour refaire les 7 derniers jours</p></div>${shop.length ? `<button class="pill" data-a="nShop" data-c="${esc(txt)}">${icon("share")}Envoyer</button>` : ""}</div>${shop.length ? shop.map((s) => `<div class="row"><i class="fe">${emo(s.name)}</i><span><b>${esc(s.name)}</b></span><span class="val">${s.g >= 1000 ? `${fmt(s.g / 1000, 1)}<small> kg</small>` : `${fmt(Math.round(s.g / 10) * 10)}<small> g</small>`}</span></div>`).join("") : `<p class="hint">La liste se remplit avec ce que tu saisis.</p>`}</section>`;
 }
+export const inputs = {
+  draft: (el) => {
+    draft = el.value;
+  },
+  pnote: (el) => {
+    V.pnote = el.value;
+  },
+};
+export const forms = {
+  describe: async () => {
+    draft = $("#desc").value;
+    try {
+      const r = await decrire(draft);
+      V.pending = r;
+      V.inline = true;
+      V.date = M.today();
+      V.slot = pick || nextSlot();
+      V.perr = "";
+    } catch (e) {
+      V.perr = e.message;
+    }
+  },
+};
 export const actions = {
+  nMode: (x) => {
+    mode = x.v;
+    V.perr = "";
+  },
   nPick: (x) => {
     pick = x.k;
     if (V.inline && V.pending) V.slot = x.k;

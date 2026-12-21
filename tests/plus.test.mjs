@@ -91,3 +91,25 @@ test("défis : cible de poids au rythme sûr, réussite, échec, surprise", asyn
   assert.equal(surprise([]), SURPRISES[0]);
   assert.equal(surprise(SURPRISES), null);
 });
+
+test("repas décrit : quantités, unités, portions supposées, inconnus", async () => {
+  const fs = await import("node:fs");
+  const f0 = globalThis.fetch;
+  globalThis.fetch = async () => ({ json: async () => JSON.parse(fs.readFileSync(new URL("../data/ciqual.json", import.meta.url), "utf8")) });
+  try {
+    const { decrire } = await import("../js/describe.js");
+    const r = await decrire("200 g de poulet, 1 c. à soupe d'huile d'olive, 250 ml de lait écrémé, deux oeufs et xyzzz");
+    const by = (re) => r.items.find((i) => re.test(i.name));
+    assert.equal(by(/Poulet/).g, 200);
+    assert.equal(by(/Poulet/).guess, false);
+    assert.equal(by(/Huile/).g, 15);
+    assert.equal(by(/Lait/).g, 250);
+    assert.equal(by(/Oeuf/).g, 110);
+    assert.equal(by(/Oeuf/).guess, true);
+    assert.deepEqual(r.inconnus, ["xyzzz"]);
+    for (const i of r.items) assert.ok(i.lo <= i.kcal && i.kcal <= i.hi);
+    await assert.rejects(() => decrire("   "));
+  } finally {
+    globalThis.fetch = f0;
+  }
+});
