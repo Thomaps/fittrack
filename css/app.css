@@ -1705,7 +1705,7 @@ input[type="range"]::-webkit-slider-thumb {
 }
 .stats > div {
   flex: 1 1 28%;
-  min-width: 88px;
+  min-width: max-content; /* une valeur longue passe à la ligne au lieu de recouvrir la suivante */
 }
 .stats dt {
   font-size: 13px;
@@ -3146,6 +3146,8 @@ details[open] > summary .ic {
 }
 #cw + .seg button,
 .seg button {
+  flex: 1 1 auto;
+  padding-inline: 4px;
   min-width: 0;
 }
 .kilo .cap {

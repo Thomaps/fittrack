@@ -63,6 +63,32 @@ const open = () =>
     r.onerror = () => ko(r.error);
     r.onblocked = () => ko(new Error("blocked"));
   });
+// iOS peut couper la base quand l'app reste en arrière-plan : on la rouvre, une seule ouverture à la fois
+let usable = false, // la base a déjà répondu : une coupure se répare, un refus du navigateur non
+  opening = null;
+const connect = () =>
+  (opening =
+    opening ||
+    open()
+      .then((d) => {
+        db = d;
+        usable = true;
+        d.onclose = () => {
+          if (db === d) db = null;
+        };
+        return d;
+      })
+      .finally(() => (opening = null)));
+const reconnect = (dead) => {
+  if (db && db !== dead) return Promise.resolve(db); // déjà rouverte par une autre écriture
+  try {
+    if (dead) dead.close();
+  } catch {
+    /* déjà fermée */
+  }
+  db = null;
+  return connect();
+};
 const all = (st) =>
   new Promise((ok, ko) => {
     const r = db.transaction(st).objectStore(st).getAll();
@@ -80,32 +106,34 @@ let onFail = () => {};
 export const onSaveError = (f) => {
   onFail = f;
 };
-function write(stores, fn) {
-  rev++;
-  if (!db) return Promise.resolve(false);
-  return new Promise((ok) => {
-    try {
-      const t = db.transaction(stores, "readwrite");
-      fn(t);
-      t.oncomplete = () => ok(true);
-      t.onerror = t.onabort = () => {
-        onFail(t.error);
-        ok(false);
-      };
-    } catch (e) {
-      onFail(e);
-      ok(false);
-    }
+const attempt = (stores, fn) =>
+  new Promise((ok, ko) => {
+    const t = db.transaction(stores, "readwrite");
+    fn(t);
+    t.oncomplete = () => ok(true);
+    t.onerror = t.onabort = () => ko(t.error || new Error("Écriture interrompue"));
   });
+async function write(stores, fn) {
+  rev++;
+  if (!usable) return false;
+  const used = db;
+  try {
+    return await attempt(stores, fn);
+  } catch (e) {
+    try {
+      if (e && e.name === "QuotaExceededError") throw e; // plus de place : réessayer ne sert à rien
+      await reconnect(used);
+      return await attempt(stores, fn);
+    } catch (e2) {
+      onFail(e2);
+      return false;
+    }
+  }
 }
 
 export async function load() {
   try {
-    db = await open();
-    db.onclose = () => {
-      db = null;
-      volatile = true;
-    };
+    await connect().catch(connect); // au lancement, iOS échoue parfois une première fois
     const names = Object.keys(LISTS),
       keys = ["profile", "program", "active", "settings", "gyms", "access", "rewards", "members", "admin"];
     const [rows, kv] = await Promise.all([Promise.all(names.map(all)), Promise.all(keys.map(get))]);
@@ -145,20 +173,18 @@ export async function load() {
 export const saveKv = (k) => write("kv", (t) => (S[k] === null ? t.objectStore("kv").delete(k) : t.objectStore("kv").put(S[k], k)));
 // Pendant la frappe : une seule écriture après 250 ms de pause, forcée si l'app passe en arrière-plan
 let later = null;
+const pending = new Set();
 export function saveSoon(k) {
   rev++;
   clearTimeout(later);
   later = setTimeout(flush, 250);
-  pending = k;
+  pending.add(k);
 }
-let pending = null;
 export function flush() {
   clearTimeout(later);
-  if (pending) {
-    const k = pending;
-    pending = null;
-    return saveKv(k);
-  }
+  const l = [...pending];
+  pending.clear();
+  return Promise.all(l.map(saveKv));
 }
 export const put = (list, obj) => {
   S[list][obj[LISTS[list]]] = obj;
@@ -227,14 +253,31 @@ export async function importData(o) {
   return ok;
 }
 // Copies automatiques sur le téléphone : une par jour au plus, les 3 dernières, écrites quand l'app passe en arrière-plan
-const kvGet = (k) => (db ? get(k).catch(() => null) : Promise.resolve(null));
-export const snaps = async () => (await kvGet("snaps")) || [];
+async function readSnaps() {
+  if (!usable) return [];
+  const used = db;
+  try {
+    return (await get("snaps")) || [];
+  } catch {
+    await reconnect(used);
+    return (await get("snaps")) || [];
+  }
+}
+export const snaps = () => readSnaps().catch(() => []);
+let snapDay = null; // copie du jour déjà faite : inutile de relire les anciennes à chaque mise en arrière-plan
 export async function snapshot(today) {
-  if (!S.profile || !db) return;
-  const l = await snaps();
-  if (l[0] && l[0].date === today) return;
-  const v = [{ date: today, data: exportData() }, ...l].slice(0, 3);
-  await write("kv", (t) => t.objectStore("kv").put(v, "snaps"));
+  if (!S.profile || !usable || snapDay === today) return;
+  let l;
+  try {
+    l = await readSnaps();
+  } catch {
+    return; // lecture impossible : on n'écrase pas les copies existantes
+  }
+  if (!(l[0] && l[0].date === today)) {
+    const v = [{ date: today, data: exportData() }, ...l].slice(0, 3);
+    if (!(await write("kv", (t) => t.objectStore("kv").put(v, "snaps")))) return;
+  }
+  snapDay = today;
 }
 // Rappel de sauvegarde : une fois par semaine, à partir d'une semaine d'utilisation
 export const backupDue = () => {
