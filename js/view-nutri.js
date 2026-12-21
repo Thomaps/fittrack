@@ -25,7 +25,7 @@ function snap(next) {
   else if (V.busy && V.inline)
     body = `<div class="busy"><i class="spin"></i><p>Analyse de ta photo…</p><p class="hint">Quelques secondes. La photo n'est gardée nulle part.</p></div>`;
   else if (m === "texte")
-    body = `<form data-f="describe"><textarea id="desc" data-i="draft" rows="3" aria-label="Description du repas" placeholder="200 g de poulet, 150 g de riz, 1 c. à soupe d'huile d'olive, un yaourt">${esc(draft)}</textarea>${err}<button class="btn main wide">Calculer les calories</button></form><p class="hint">Écris ou dicte avec le micro du clavier 🎙️. Sépare les aliments par des virgules. Sans quantité, l'app prend une portion courante et te le signale. Le calcul se fait sur ton téléphone avec la table Ciqual, sans réseau.</p>`;
+    body = `<form data-f="describe"><textarea id="desc" data-i="draft" rows="3" aria-label="Description du repas" placeholder="200 g de poulet, 150 g de riz, 1 c. à soupe d'huile d'olive, un yaourt">${esc(draft)}</textarea>${err}<button class="btn main wide">Calculer les calories</button></form>${st.photoAI ? `<div class="two"><a class="btn soft" href="${SCANNER_URL}" target="_blank" rel="noopener" data-a="copyDesc">✨ Affiner avec Claude</a><button class="btn soft" data-a="pasteAi" data-inline="1" data-k="${k}">📋 Coller</button></div>` : ""}<p class="hint">Écris ou dicte avec le micro du clavier 🎙️. Calculer : l'app compte tout de suite sur la table Ciqual, sans réseau. Affiner avec Claude : ta description est copiée, Claude reconnaît les plats composés et les marques, puis tu reviens coller le résultat.</p>`;
   else if (m === "chercher")
     body = `<button class="btn main wide" data-a="add" data-today="1" data-k="${k}">🔎 Chercher un aliment</button><p class="hint">Recherche dans la table Ciqual, tes favoris et le code-barres.</p>`;
   else if (srv)
@@ -130,6 +130,12 @@ export const forms = {
   },
 };
 export const actions = {
+  copyDesc: () => {
+    draft = ($("#desc") && $("#desc").value) || draft;
+    // Copie lancée pendant le toucher, avant l'ouverture de Claude ; le lien s'ouvre normalement
+    if (draft.trim()) navigator.clipboard.writeText(draft.trim()).catch(() => {});
+    return false;
+  },
   nMode: (x) => {
     mode = x.v;
     V.perr = "";
