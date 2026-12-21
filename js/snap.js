@@ -68,6 +68,7 @@ export async function analyser(file, note = "") {
   }
 }
 export const tester = () => appel("/etat");
+export const texte = (t) => appel("/texte", { texte: String(t || "").slice(0, 1500) });
 // Clé aléatoire de 32 octets, générée sur le téléphone
 export const nouvelleCle = () =>
   btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
