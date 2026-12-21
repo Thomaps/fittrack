@@ -322,6 +322,9 @@ dragToClose();
 swipe();
 scrub();
 document.addEventListener("ft-render", render);
+// Repas envoyés depuis Claude : relevés à l'ouverture et à chaque retour dans l'app
+addEventListener("load", () => setTimeout(() => Day.checkMail(true), 1500));
+document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && Day.checkMail());
 // Rebond en haut de page : le fond prend la couleur de l'en-tête au lieu de laisser voir le fond de l'app
 {
   const r = document.documentElement;

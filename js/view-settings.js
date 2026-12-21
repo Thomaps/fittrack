@@ -6,6 +6,7 @@ import * as Access from "./view-access.js";
 import { $, esc, fmt, intro, sheet, toast, confirmSheet, dateFr, icon, copy } from "./ui.js";
 import * as Day from "./view-day.js";
 import * as Snap from "./snap.js";
+let V_mcp = "";
 const opt = (o, v) => o.map(([k, l]) => `<option value="${k}" ${String(k) === String(v) ? "selected" : ""}>${l}</option>`).join("");
 const num = (id, l, v, key, ph = "") =>
   `<div><label for="${id}">${l}</label><input id="${id}" inputmode="decimal" autocomplete="off" ${key ? `data-i="opt" data-k="${key}"` : ""} value="${v === null || v === undefined ? "" : String(v).replace(".", ",")}" placeholder="${ph}"></div>`;
@@ -68,7 +69,7 @@ export function open() {
                 .map(([k, l]) => `<button data-a="photoVia" data-v="${k}" aria-pressed="${(s.photoVia || "claude") === k}">${l}</button>`)
                 .join(
                   "",
-                )}</div><p class="hint">${s.photoVia === "serveur" ? "L'appareil photo s'ouvre dans FitTrack. La photo est réduite sur le téléphone, part chiffrée vers ton propre serveur Cloudflare gratuit, est analysée par Workers AI puis oubliée. Cloudflare n'entraîne pas ses modèles avec." : s.photoVia === "raccourci" ? "Apple Intelligence analyse la photo sur les serveurs Private Cloud Compute d'Apple, sans compte et sans frais. La photo n'est pas gardée dans ta photothèque." : "Claude analyse la photo avec ton abonnement Pro. C'est l'estimation la plus fine."}</p>${s.photoVia === "raccourci" ? `<button class="btn wide" data-a="shortcutHelp">Créer le raccourci FitTrack Repas</button>` : ""}${s.photoVia === "serveur" ? `<form data-f="srv"><label for="su">Adresse du serveur</label><input id="su" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://fittrack-photo.toi.workers.dev" value="${esc(s.srvUrl || "")}"><label for="sk">Clé secrète</label><input id="sk" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(s.srvKey || "")}"><div class="two"><button type="button" class="btn" data-a="srvKey">Nouvelle clé</button><button class="btn main">Enregistrer et tester</button></div><p class="hint" id="srvMsg">${Snap.pret() ? "Serveur renseigné." : "Pas encore de serveur."}</p></form><button class="btn wide" data-a="srvHelp">Installer mon serveur (10 min, gratuit)</button>` : ""}<button class="btn wide" data-a="photos">Analyser une photo et voir les résultats</button>`
+                )}</div><p class="hint">${s.photoVia === "serveur" ? "L'appareil photo s'ouvre dans FitTrack. La photo est réduite sur le téléphone, part chiffrée vers ton propre serveur Cloudflare gratuit, est analysée par Workers AI puis oubliée. Cloudflare n'entraîne pas ses modèles avec." : s.photoVia === "raccourci" ? "Apple Intelligence analyse la photo sur les serveurs Private Cloud Compute d'Apple, sans compte et sans frais. La photo n'est pas gardée dans ta photothèque." : "Claude analyse la photo avec ton abonnement Pro. C'est l'estimation la plus fine."}</p>${s.photoVia === "raccourci" ? `<button class="btn wide" data-a="shortcutHelp">Créer le raccourci FitTrack Repas</button>` : ""}${s.photoVia === "serveur" ? `<form data-f="srv"><label for="su">Adresse du serveur</label><input id="su" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://fittrack-photo.toi.workers.dev" value="${esc(s.srvUrl || "")}"><label for="sk">Clé secrète</label><input id="sk" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(s.srvKey || "")}"><div class="two"><button type="button" class="btn" data-a="srvKey">Nouvelle clé</button><button class="btn main">Enregistrer et tester</button></div><p class="hint" id="srvMsg">${Snap.pret() ? "Serveur renseigné." : "Pas encore de serveur."}</p></form><button class="btn wide" data-a="srvHelp">Installer mon serveur (10 min, gratuit)</button>${Snap.pret() ? `<h3>Connecteur Claude</h3><p class="hint">Envoie la photo ou la description de ton repas à Claude, dans l'app Claude, et demande « ajoute-le à FitTrack ». Claude l'analyse avec ton abonnement et l'envoie à ton serveur ; FitTrack le récupère tout seul à l'ouverture, tu valides les quantités. Aucun copier-coller.</p><button class="btn wide" data-a="mcpHelp">Brancher Claude sur FitTrack</button>` : ""}` : ""}<button class="btn wide" data-a="photos">Analyser une photo et voir les résultats</button>`
             : ""
         }`,
       ) +
@@ -201,9 +202,24 @@ export const actions = {
   srvHelp: () => {
     sheet(
       "Installer mon serveur photo",
-      `<p class="hint">Un petit serveur à toi, sur l'offre gratuite de Cloudflare. Au-delà du quota gratuit du jour, les demandes sont refusées, pas facturées. À faire une fois, de préférence sur ton Mac.</p><ol class="steps"><li>Crée un compte gratuit sur dash.cloudflare.com.</li><li>Va dans Workers et Pages, Créer, puis Worker. Nomme-le fittrack-photo et déploie l'exemple.</li><li>Touche Modifier le code, remplace tout par le code du serveur, puis Déployer.<button class="btn wide" data-a="srvCode">Copier le code du serveur</button></li><li>Dans Paramètres, Liaisons, ajoute Workers AI avec le nom de variable <b>AI</b>.</li><li>Dans Paramètres, Variables et secrets, ajoute un secret nommé <b>CLE</b>. Pour la valeur, touche Nouvelle clé dans les réglages de FitTrack et colle-la.</li><li>Copie l'adresse du Worker (elle finit par .workers.dev), colle-la dans Adresse du serveur, puis Enregistrer et tester.</li></ol><p class="hint">Sécurité : connexion chiffrée, serveur qui n'accepte que FitTrack et ta clé, photo jamais enregistrée, ni sur le téléphone ni sur le serveur. Les noms des menus Cloudflare peuvent légèrement changer.</p>`,
+      `<p class="hint">Un petit serveur à toi, sur l'offre gratuite de Cloudflare. Au-delà du quota gratuit du jour, les demandes sont refusées, pas facturées. À faire une fois, de préférence sur ton Mac.</p><ol class="steps"><li>Crée un compte gratuit sur dash.cloudflare.com.</li><li>Va dans Workers et Pages, Créer, puis Worker. Nomme-le fittrack-photo et déploie l'exemple.</li><li>Touche Modifier le code, remplace tout par le code du serveur, puis Déployer.<button class="btn wide" data-a="srvCode">Copier le code du serveur</button></li><li>Dans Paramètres, Liaisons, ajoute Workers AI avec le nom de variable <b>AI</b>.</li><li>Dans Stockage et bases de données, KV, crée un espace nommé fittrack-boite. Puis dans Paramètres, Liaisons du Worker, ajoute ce KV avec le nom de variable <b>BOITE</b>. C'est la boîte où Claude dépose tes repas.</li><li>Dans Paramètres, Variables et secrets, ajoute un secret nommé <b>CLE</b>. Pour la valeur, touche Nouvelle clé dans les réglages de FitTrack et colle-la.</li><li>Copie l'adresse du Worker (elle finit par .workers.dev), colle-la dans Adresse du serveur, puis Enregistrer et tester.</li></ol><p class="hint">Sécurité : connexion chiffrée, serveur qui n'accepte que FitTrack et ta clé, photo jamais enregistrée, ni sur le téléphone ni sur le serveur. Les noms des menus Cloudflare peuvent légèrement changer.</p>`,
       { tall: true },
     );
+    return false;
+  },
+  mcpHelp: async () => {
+    const u = await Snap.connecteur();
+    sheet(
+      "Brancher Claude sur FitTrack",
+      `<p class="hint">À faire une fois, sur claude.ai (de préférence sur ton Mac). Le connecteur sert ensuite partout : app Claude sur iPhone, Mac, navigateur.</p><ol class="steps"><li>Copie l'adresse du connecteur. Elle contient un jeton secret : ne la partage pas.<button class="btn main wide" data-a="mcpCopy">Copier l'adresse du connecteur</button></li><li>Sur claude.ai, ouvre Personnaliser, puis Connecteurs, puis Ajouter un connecteur personnalisé.</li><li>Nom : <b>FitTrack</b>. Adresse : colle-la. Connexion : <b>Aucune connexion</b> (le jeton de l'adresse protège l'accès). Ajoute.</li><li>Dans une conversation, envoie la photo de ton assiette ou décris ton repas, et écris « ajoute-le à FitTrack, repas 2 ». Autorise l'outil ajouter_repas la première fois.</li><li>Ouvre FitTrack : le repas apparaît, tu vérifies et tu valides.</li></ol><p class="hint">Sécurité : seul le résultat écrit transite (aliments, grammes, calories), jamais la photo. Il attend au plus 48 heures dans ta boîte, puis il est effacé dès que FitTrack le récupère. Les noms des menus de claude.ai peuvent légèrement changer.</p>`,
+      { tall: true },
+    );
+    V_mcp = u;
+    return false;
+  },
+  mcpCopy: async () => {
+    await copy(V_mcp || (await Snap.connecteur()));
+    toast("Adresse du connecteur copiée");
     return false;
   },
   srvCode: async () => {
@@ -347,10 +363,14 @@ export const forms = {
     m.textContent = "Test en cours…";
     try {
       const r = JSON.parse(await Snap.tester());
-      m.className = "hint ok";
-      m.textContent = r.ia
-        ? "Serveur prêt. Tu peux prendre ton repas en photo."
-        : "Serveur joint, mais la liaison Workers AI nommée AI manque.";
+      open();
+      const m2 = $("#srvMsg");
+      m2.className = "hint ok";
+      m2.textContent = !r.ia
+        ? "Serveur joint, mais la liaison Workers AI nommée AI manque."
+        : r.boite === false
+          ? "Serveur prêt pour les photos. Pour le connecteur Claude, ajoute la liaison KV nommée BOITE."
+          : "Serveur prêt. Tu peux prendre ton repas en photo.";
     } catch (e) {
       m.className = "hint bad";
       m.textContent = e.message;

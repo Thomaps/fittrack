@@ -9,7 +9,18 @@ import * as Fun from "./fun.js";
 import * as Snap from "./snap.js";
 import { levelBar } from "./view-goals.js";
 import { $, esc, fmt, icon, info, field, rb, ring, bar, sheet, closeSheet, toast, dateFr, cap, uid, signed } from "./ui.js";
-export const V = { fill: [], date: E.dayKey(), slot: "r1", pick: null, pending: null, undo: null, inline: false, perr: "", busy: false };
+export const V = {
+  fill: [],
+  date: E.dayKey(),
+  slot: "r1",
+  pick: null,
+  pending: null,
+  undo: null,
+  inline: false,
+  perr: "",
+  busy: false,
+  queue: [],
+};
 const SLOT = { r1: "Repas 1", r2: "Repas 2", r3: "Repas 3", r4: "Repas 4", r5: "Repas 5", ex: "Extras" },
   at = (d, k) => d.meals[k] || [];
 // Repas affichés : ceux prévus dans les réglages, plus ceux déjà remplis ce jour-là
@@ -377,6 +388,42 @@ const paste = (t) => {
   }
 };
 // Raccourci iPhone : photo prise et analysée par Apple Intelligence, le résultat revient par le presse-papiers
+// Repas envoyés depuis Claude (connecteur FitTrack) : relus un par un dans la feuille habituelle
+function nextMail() {
+  const m = V.queue.shift();
+  if (!m) return;
+  try {
+    V.pending = F.parseAnalysis(JSON.stringify(m));
+    V.pending.name = "📩 " + V.pending.name + " (Claude)";
+    V.inline = false;
+    V.date = M.today();
+    V.slot = m.repas || nextSlot();
+    review();
+  } catch {
+    nextMail();
+  }
+}
+let lastMail = 0;
+export async function checkMail(force) {
+  if (
+    !S.settings ||
+    !S.profile ||
+    !S.settings.photoAI ||
+    S.settings.photoVia !== "serveur" ||
+    !Snap.pret() ||
+    (!force && Date.now() - lastMail < 15000)
+  )
+    return;
+  lastMail = Date.now();
+  try {
+    const r = await Snap.boite();
+    if (!r.length) return;
+    V.queue.push(...r);
+    if (!V.pending) nextMail();
+  } catch {
+    /* hors ligne : on réessaiera au prochain retour dans l'app */
+  }
+}
 // Bouton photo : avec le serveur FitTrack, l'appareil photo s'ouvre dans l'app ; sinon la feuille d'explication
 export const shotBtn = (k, cls, label, inline = false) =>
   S.settings.photoVia === "serveur"
@@ -690,6 +737,7 @@ export const forms = {
     V.inline = false;
     closeSheet();
     toast("Repas ajouté");
+    if (V.queue.length) setTimeout(nextMail, 400);
   },
 };
 export const inputs = {

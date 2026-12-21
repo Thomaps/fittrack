@@ -68,6 +68,14 @@ export async function analyser(file, note = "") {
   }
 }
 export const tester = () => appel("/etat");
+// Repas envoyés par Claude via le connecteur : remis une fois puis effacés du serveur
+export const boite = async () => JSON.parse(await appel("/boite", {})).repas || [];
+// Adresse du connecteur Claude : le jeton est dérivé de la clé, la clé ne sort jamais du téléphone
+export async function connecteur() {
+  if (!pret()) return "";
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("fittrack-mcp:" + S.settings.srvKey)));
+  return base() + "/mcp/" + [...h.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 export const texte = (t) => appel("/texte", { texte: String(t || "").slice(0, 1500) });
 // Clé aléatoire de 32 octets, générée sur le téléphone
 export const nouvelleCle = () =>
