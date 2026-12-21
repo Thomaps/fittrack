@@ -3420,8 +3420,25 @@ details[open] > summary .ic {
     transform: rotate(360deg);
   }
 }
+/* Rebond en haut de page. Safari peint la zone tirée avec la couleur de fond du body, pas celle de html :
+   en haut, le body prend donc la couleur de l'en-tête et une image unie garde le fond normal derrière le contenu. */
+body {
+  min-height: 100dvh;
+}
 html.atop {
   background: var(--field);
+}
+html.atop body {
+  background: linear-gradient(var(--bg), var(--bg)) var(--field);
+}
+/* même couleur posée derrière la page, visible seulement quand le contenu descend */
+html.atop::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 60vh;
+  background: var(--field);
+  z-index: -1;
 }
 .modes {
   display: flex;
