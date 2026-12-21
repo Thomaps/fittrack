@@ -393,14 +393,7 @@ button:disabled {
   background: var(--field);
   border-radius: 0 0 34px 34px;
 }
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0 0 auto;
-  height: env(safe-area-inset-top);
-  background: var(--field);
-  z-index: 6;
-}
+/* Pas de bandeau fixe sous l'heure : iOS le décale au milieu de l'écran pendant le défilement, et floute déjà le contenu à cet endroit */
 /* cartes */
 .card {
   display: block;
@@ -3021,11 +3014,6 @@ details[open] > summary .ic {
   --dk: #151517;
   --seg: #2c2c2e;
 }
-/* En noir intégral, iOS floute déjà le contenu sous l'heure, et peut laisser ce bandeau fixe au milieu de l'écran au défilement : on l'enlève */
-:root[data-black] body::before,
-:root[data-black]::before {
-  content: none;
-}
 :root[data-black] .card,
 :root[data-black] .lvl {
   box-shadow: inset 0 0 0 1px #1e1e21;
@@ -3435,15 +3423,6 @@ html.atop {
 }
 html.atop body {
   background: linear-gradient(var(--bg), var(--bg)) var(--field);
-}
-/* même couleur posée derrière la page, visible seulement quand le contenu descend */
-html.atop::before {
-  content: "";
-  position: fixed;
-  inset: 0 0 auto;
-  height: 60vh;
-  background: var(--field);
-  z-index: -1;
 }
 .modes {
   display: flex;
