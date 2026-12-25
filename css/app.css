@@ -3467,3 +3467,25 @@ html.atop body {
 .rev {
   grid-template-columns: 34px 1fr 96px 38px;
 }
+/* Cartes lourdes sous la ligne de flottaison : dessinées seulement quand elles approchent de l'écran */
+section.card[data-key="col"],
+section.card[data-key="itm"],
+section.card[data-key="bdg"],
+section.card[data-key="src"],
+section.card[data-key="shop"],
+section.card[data-key="types"] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 380px;
+}
+/* Récompenses pas encore gagnées : une surprise, pas un dessin complet (plus léger, plus mystérieux) */
+.kk.mys {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  font-size: 34px;
+  font-style: normal;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, var(--c, var(--sf2)) 0 58%, transparent 60%);
+  opacity: 0.55;
+  filter: saturate(0.6);
+}

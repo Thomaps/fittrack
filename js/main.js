@@ -57,7 +57,8 @@ function paint() {
     on = ok && !!S.profile && !S.settings.setup,
     main = $("#main"),
     id = on ? tab : "first" + ok + (S.profile ? S.settings.setup : "");
-  document.body.className = on ? "" : "first";
+  const bc = on ? "" : "first";
+  if (document.body.className !== bc) document.body.className = bc;
   const html = on ? views[tab].render() : Set_.onboarding();
   if (id !== last) {
     if (last) pos[last] = scrollY;

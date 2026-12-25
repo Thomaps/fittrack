@@ -1,5 +1,5 @@
 // Touches ludiques : émojis, série de jours, quêtes du jour, petites fêtes. Aucun calcul nutritionnel ici.
-import { S, list } from "./store.js";
+import { S } from "./store.js";
 import * as M from "./model.js";
 import * as E from "./engine.js";
 import { PTS } from "./rewards.js";
@@ -94,27 +94,22 @@ export const MUSCLE_EMO = {
 };
 
 // Série de jours : un jour compte s'il a au moins un aliment noté ou une séance. Aujourd'hui vide ne casse pas encore la série.
+// On remonte jour par jour depuis aujourd'hui : quelques lectures, pas un parcours de toute l'année.
+let sesDates = { src: null, set: null };
 export const streak = () =>
   M.once("fs" + M.today(), () => {
-    const on = new Set(M.sessions().map((s) => s.date));
-    for (const d of list("days")) if (M.dayItems(d).length) on.add(d.date);
-    const t = M.today(),
-      today = on.has(t);
+    const ss = M.sessions();
+    if (sesDates.src !== ss) sesDates = { src: ss, set: new Set(ss.map((s) => s.date)) };
+    const on = (k) => sesDates.set.has(k) || (S.days[k] ? M.dayItems(S.days[k]).length > 0 : false),
+      t = M.today(),
+      today = on(t);
     let n = 0,
       k = today ? t : E.addDays(t, -1);
-    while (on.has(k)) {
+    while (on(k)) {
       n++;
       k = E.addDays(k, -1);
     }
-    let best = 0,
-      run = 0,
-      prev = null;
-    for (const x of [...on].sort()) {
-      run = prev && E.addDays(prev, 1) === x ? run + 1 : 1;
-      best = Math.max(best, run);
-      prev = x;
-    }
-    return { n, today, best };
+    return { n, today };
   });
 
 // Quêtes du jour : les mêmes règles que les points des objectifs, montrées une par une

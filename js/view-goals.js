@@ -57,7 +57,7 @@ export function render() {
     .map(([k, [n]]) =>
       sk.includes(k)
         ? `<button data-a="skin" data-v="${k}" aria-pressed="${rw.skin === k}"><i class="kk">${kilo("open", "down", "", "", k)}</i>${n}</button>`
-        : `<button disabled aria-label="${n}, à débloquer, ${lv("skin", k)}"><i class="kk lock">${kilo("open", "down", "", "", k)}</i><u>${icon("lock")}</u>${lv("skin", k)}</button>`,
+        : `<button disabled aria-label="${n}, à débloquer, ${lv("skin", k)}"><i class="kk lock mys" style="--c:${R.SKINS[k][1]}">❔</i>${lv("skin", k)}</button>`,
     )
     .join("")}</div>
   </section>
@@ -65,7 +65,7 @@ export function render() {
     .map(([k, n]) =>
       it.includes(k)
         ? `<button data-a="item" data-v="${k}" aria-pressed="${rw.item === k}"><i class="kk">${kilo("open", "down", k)}</i>${n}</button>`
-        : `<button disabled aria-label="${n}, à débloquer, ${lv("item", k)}"><i class="kk lock">${kilo("open", "down", k)}</i><u>${icon("lock")}</u>${lv("item", k)}</button>`,
+        : `<button disabled aria-label="${n}, à débloquer, ${lv("item", k)}"><i class="kk lock mys">🎁</i>${lv("item", k)}</button>`,
     )
     .join("")}</div></section>
   <section class="card" data-key="bdg"><div class="sh"><h2>Badges</h2><p>${got} sur ${s.badges.length}</p></div><div class="badges">${s.badges.map((b) => `<div class="${b.ok ? "ok2" : ""}"><i>${icon(b.ok ? "star" : "lock")}</i><b>${b.label}</b>${b.ok ? "" : `<small>${fmt(b.v, b.id[0] === "t" ? 1 : 0)} / ${b.goal}</small>`}</div>`).join("")}</div></section>

@@ -174,6 +174,17 @@ export function week(start) {
     sets: E.weeklySets(sessions(), EX, start, end),
   };
 }
+// La fatigue ne dépend que des séances : on la garde tant que les mêmes séances (mêmes documents) sont là
+let fat = { docs: [], formula: null, f: null };
+function fatigueOf(ss) {
+  if (fat.f && fat.formula === S.settings.formula && fat.docs.length === ss.length && ss.every((s, i) => s === fat.docs[i])) return fat.f;
+  const f = E.fatigue(
+    ss.map((s) => ({ ...s, exercises: s.exercises.filter((e) => !EX[e.id] || !EX[e.id].assist) })),
+    S.settings.formula,
+  );
+  fat = { docs: ss.slice(), formula: S.settings.formula, f };
+  return f;
+}
 export const alerts = () =>
   once("a" + today(), () => {
     const w = weights(),
@@ -192,10 +203,7 @@ export const alerts = () =>
         t: "Plateau sur 3 semaines",
         x: "La moyenne 7 jours a baissé de moins de 0,5 % en 21 jours avec un journal rempli. Vérifie d'abord les portions et les huiles. Ensuite seulement, augmente le déficit de 5 points dans les réglages.",
       });
-    const f = E.fatigue(
-      sessions().map((s) => ({ ...s, exercises: s.exercises.filter((e) => !EX[e.id] || !EX[e.id].assist) })),
-      S.settings.formula,
-    );
+    const f = fatigueOf(sessions());
     if (f.deload)
       out.push({
         deload: true,
@@ -207,6 +215,22 @@ export const alerts = () =>
 
 // Texte à coller dans Claude : données exactes, calculées ici
 // Points et objectifs. pt et wt : cibles du jour, notées au moment de la saisie
+// Lignes du score mises en cache par document : une saisie ne recalcule que le jour touché
+const rowCache = new WeakMap();
+function dayRow(d, p0) {
+  const k = p0 + ":" + S.settings.water + ":" + S.settings.meals,
+    c = rowCache.get(d);
+  if (c && c.k === k) return c.r;
+  const t = dayTotals(d),
+    r = { date: d.date, log: isComplete(d), protein: t.p >= 0.9 * (d.pt || p0), water: d.water >= (d.wt || S.settings.water) };
+  rowCache.set(d, { k, r });
+  return r;
+}
+function sesRow(s) {
+  let r = rowCache.get(s);
+  if (!r) rowCache.set(s, (r = { date: s.date, prs: (s.prs || []).length, lifted: liftedDoc(s) }));
+  return r;
+}
 export const score = () =>
   once("sc" + today(), () => {
     const p0 = goals().protein;
@@ -214,11 +238,8 @@ export const score = () =>
       perWeek: S.settings.perWeek,
       today: today(),
       weights: weights(),
-      sessions: sessions().map((s) => ({ date: s.date, prs: (s.prs || []).length, lifted: liftedDoc(s) })),
-      days: list("days").map((d) => {
-        const t = dayTotals(d);
-        return { date: d.date, log: isComplete(d), protein: t.p >= 0.9 * (d.pt || p0), water: d.water >= (d.wt || S.settings.water) };
-      }),
+      sessions: sessions().map(sesRow),
+      days: list("days").map((d) => dayRow(d, p0)),
     });
   });
 export const gearNames = () => {
@@ -279,6 +300,7 @@ export function claudeContext(weekly) {
   return L.join("\n");
 }
 // Données des défis : moyenne 7 jours à une date, séances, journées, tours de taille
+const chalCache = new WeakMap();
 export const chalData = () =>
   once("cd" + today(), () => {
     const w = weights(),
@@ -301,8 +323,11 @@ export const chalData = () =>
       waists,
       sessions: sessions().map((s) => s.date),
       days: list("days").map((d) => {
-        const t = dayTotals(d);
-        return { date: d.date, log: isComplete(d), protein: t.p >= 0.9 * (d.pt || p0), liq: E.sumItems(hasDrink(d)).kcal };
+        const c = chalCache.get(d);
+        if (c && c.p0 === p0) return c.r;
+        const r = { date: d.date, log: isComplete(d), protein: dayTotals(d).p >= 0.9 * (d.pt || p0), liq: E.sumItems(hasDrink(d)).kcal };
+        chalCache.set(d, { p0, r });
+        return r;
       }),
     };
   });

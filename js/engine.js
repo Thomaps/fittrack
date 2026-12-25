@@ -23,9 +23,15 @@ export const addDays = (k, n) => {
 };
 export const daysBetween = (a, b) => Math.round((keyTime(b) - keyTime(a)) / DAY);
 // Lundi de la semaine de la date donnée
+const WS = new Map(); // une date ne change jamais de semaine : on garde la réponse
 export const weekStart = (k) => {
-  const w = (new Date(keyTime(k)).getDay() + 6) % 7;
-  return addDays(k, -w);
+  let r = WS.get(k);
+  if (r === undefined) {
+    r = addDays(k, -((new Date(keyTime(k)).getDay() + 6) % 7));
+    if (WS.size > 4000) WS.clear();
+    WS.set(k, r);
+  }
+  return r;
 };
 export const parseNum = (v) => {
   if (v === null || v === undefined || v === "") return null;
